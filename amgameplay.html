@@ -1,0 +1,3233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ashen Moon</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0d14;
+            touch-action: none;
+        }
+        .roblox-font {
+            font-family: 'Fredoka', sans-serif;
+            letter-spacing: 0.02em;
+        }
+        #gameCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            z-index: 1;
+            touch-action: none;
+        }
+        .roblox-btn {
+            transition: transform 0.08s ease, filter 0.12s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45), 0 8px 18px rgba(0, 0, 0, 0.35);
+            touch-action: manipulation;
+        }
+        .roblox-btn:active {
+            transform: translateY(4px) scale(0.97);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+        }
+        .roblox-btn:disabled {
+            opacity: 0.5;
+            filter: grayscale(0.65);
+            cursor: not-allowed;
+        }
+        .glass-hud {
+            background: rgba(15, 18, 28, 0.82);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+        .pad-label {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            pointer-events: none;
+            text-align: center;
+            white-space: nowrap;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.8);
+            transition: opacity 0.15s ease;
+        }
+        .float-dmg {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.95);
+            will-change: transform, opacity;
+        }
+        .safe-top {
+            padding-top: max(0.65rem, env(safe-area-inset-top));
+        }
+        .safe-bottom {
+            padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+        }
+        #joystickBase {
+            width: 118px;
+            height: 118px;
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.48);
+            border: 3px solid rgba(255, 255, 255, 0.28);
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45), 0 6px 18px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(6px);
+            position: relative;
+            touch-action: none;
+        }
+        #joystickKnob {
+            width: 50px;
+            height: 50px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 35% 35%, #ffffff, #cbd5e1);
+            border: 3px solid rgba(15, 23, 42, 0.7);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        .action-circle-btn {
+            border-radius: 9999px;
+            touch-action: none;
+            user-select: none;
+            transition: transform 0.06s ease, filter 0.1s ease;
+        }
+        .action-circle-btn:active, .action-circle-btn.pressed {
+            transform: scale(0.91);
+            filter: brightness(1.15);
+        }
+        .modal-scroll {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .pulse-cta {
+            animation: pulseGlow 2.2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Return to the Ashen Moon website -->
+    <a id="backToWebsiteButton" href="index.html" aria-label="Back to Ashen Moon website"
+       style="
+         position: fixed;
+         top: max(12px, env(safe-area-inset-top));
+         left: max(12px, env(safe-area-inset-left));
+         z-index: 10000;
+         display: inline-flex;
+         align-items: center;
+         gap: 8px;
+         padding: 10px 15px;
+         border: 1px solid rgba(251, 191, 36, 0.65);
+         border-radius: 12px;
+         background: rgba(12, 14, 24, 0.9);
+         color: #fde68a;
+         font: 700 13px/1.2 Inter, sans-serif;
+         text-decoration: none;
+         box-shadow: 0 5px 18px rgba(0, 0, 0, 0.45);
+         backdrop-filter: blur(8px);
+         -webkit-backdrop-filter: blur(8px);
+         touch-action: manipulation;
+       ">
+       <span aria-hidden="true">←</span>
+       <span>Back to Website</span>
+    </a>
+
+
+    <!-- 3D Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Projected 3D World Overlays -->
+    <div id="worldOverlays" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- STEP 1: Faction Selection Screen -->
+    <div id="factionSelectModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-5 modal-scroll">
+        <div class="max-w-3xl w-full glass-hud rounded-3xl p-5 sm:p-8 text-center border-2 border-white/20 my-auto">
+            <div class="inline-block px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold uppercase tracking-wider mb-2">
+                ⚔️ Roblox-Style Army Simulator • Mobile • Tablet • PC
+            </div>
+            <h1 class="roblox-font text-3xl sm:text-5xl text-white drop-shadow-md mb-1.5 leading-tight">
+                ASHEN <span class="text-amber-300">MOON</span>
+            </h1>
+            <p class="text-slate-300 text-xs sm:text-base max-w-xl mx-auto mb-5">
+                Step 1: Choose your <span class="text-white font-bold">Commander Faction</span>, customize your <span class="text-amber-300 font-bold">3-Class Squad</span>, and capture dual <span class="text-emerald-300 font-bold">Battle Flags</span>!
+            </p>
+
+            <!-- Auto-Save Resume Banner (Shown automatically when an active run is saved) -->
+            <div id="resumeSaveBanner" class="hidden mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/90 to-teal-950/90 border-2 border-emerald-400/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+                <div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">💾 Auto-Save Found</div>
+                    <div id="resumeSaveDetails" class="roblox-font text-sm sm:text-base text-white">Vampire Lord • Wave 1 • 60 Essence</div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <button type="button" onclick="resumeSavedBattle()"
+                        class="roblox-btn flex-1 sm:flex-none px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 roblox-font text-xs sm:text-sm cursor-pointer">
+                        ▶ Resume Run
+                    </button>
+                    <button type="button" onclick="clearSavedBattleOnly()"
+                        class="roblox-btn px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-white/15 cursor-pointer" title="Clear Saved Run">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5 mb-5">
+                <!-- Vampire Coven Card -->
+                <button type="button" id="btnChooseVampire" onclick="selectFaction('vampire')"
+                    class="roblox-btn group relative overflow-hidden rounded-2xl p-4 sm:p-5 text-left bg-gradient-to-br from-rose-950 via-red-900 to-slate-900 border-2 border-red-500/60 hover:border-red-400 cursor-pointer">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-3xl sm:text-4xl">🧛‍♂️</span>
+                        <span class="px-2.5 py-0.5 rounded-lg bg-red-500/30 text-red-200 text-[11px] font-bold">BLOOD COVEN</span>
+                    </div>
+                    <h2 class="roblox-font text-xl sm:text-2xl text-red-200 group-hover:text-white mb-1">Vampire Lord</h2>
+                    <p class="text-red-100/80 text-xs sm:text-sm mb-2.5">
+                        Command 8 Blood Coven classes (3 starters + 5 Blood Shard tiers). Cast <span class="text-amber-300 font-semibold">Crimson Nova</span> to blast &amp; lifesteal.
+                    </p>
+                    <div class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-300 bg-black/40 px-2.5 py-1 rounded-lg">
+                        <span>🩸 Currency: Blood Essence</span>
+                    </div>
+                </button>
+
+                <!-- Werewolf Pack Card -->
+                <button type="button" id="btnChooseWerewolf" onclick="selectFaction('werewolf')"
+                    class="roblox-btn group relative overflow-hidden rounded-2xl p-4 sm:p-5 text-left bg-gradient-to-br from-sky-950 via-indigo-900 to-slate-900 border-2 border-sky-400/60 hover:border-sky-300 cursor-pointer">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-3xl sm:text-4xl">🐺</span>
+                        <span class="px-2.5 py-0.5 rounded-lg bg-sky-500/30 text-sky-200 text-[11px] font-bold">SILVER PACK</span>
+                    </div>
+                    <h2 class="roblox-font text-xl sm:text-2xl text-sky-200 group-hover:text-white mb-1">Alpha Werewolf</h2>
+                    <p class="text-sky-100/80 text-xs sm:text-sm mb-2.5">
+                        Lead 8 Silver Pack classes (3 starters + 5 Blood Shard tiers). Unleash <span class="text-amber-300 font-semibold">Alpha Howl</span> to stun &amp; knock back.
+                    </p>
+                    <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-300 bg-black/40 px-2.5 py-1 rounded-lg">
+                        <span>🌙 Currency: Moon Shards</span>
+                    </div>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-[11px] sm:text-xs text-slate-300 bg-black/45 rounded-xl p-2.5 sm:p-3 border border-white/10">
+                <div><span class="text-amber-400 font-bold">📱 Touch:</span> Stick + Jump/Skill</div>
+                <div><span class="text-amber-400 font-bold">💻 PC:</span> WASD + Space + F</div>
+                <div><span class="text-amber-400 font-bold">🚩 Dual Flags:</span> ATK &amp; Speed</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 2: 3-Class Squad Loadout & Blood Shard Armory Screen -->
+    <div id="loadoutSelectModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-5 modal-scroll">
+        <div class="max-w-5xl w-full glass-hud rounded-3xl p-4 sm:p-7 border-2 border-white/20 my-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <button type="button" id="btnBackToFaction" onclick="backToFactionSelect()"
+                    class="roblox-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/20 text-xs sm:text-sm font-bold text-slate-200 cursor-pointer">
+                    ← Faction
+                </button>
+                <div class="flex items-center gap-2">
+                    <div class="px-3 py-1 rounded-full bg-rose-950/90 border border-rose-400/60 text-rose-200 text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+                        <span>💎 Blood Shards:</span>
+                        <span id="loadoutShardCount" class="roblox-font text-amber-300 text-base">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mb-4">
+                <h2 id="loadoutTitle" class="roblox-font text-2xl sm:text-4xl text-white mb-1">
+                    CHOOSE YOUR 3 BATTLE CLASSES
+                </h2>
+                <p class="text-slate-300 text-xs sm:text-sm max-w-2xl mx-auto">
+                    Equip any <span class="text-emerald-300 font-bold">3 unlocked helper classes</span> for your squad. Defeat Bosses (<span class="text-rose-300 font-bold">+2 💎 each</span>) to unlock elite tiers (<span class="text-amber-300 font-bold">15 / 30 / 45 / 60 / 75 💎</span>).
+                </p>
+            </div>
+
+            <!-- Active 3-Class Squad Slots Bar -->
+            <div class="bg-black/50 rounded-2xl p-3 sm:p-4 border border-white/15 mb-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="roblox-font text-xs sm:text-sm text-amber-300 uppercase tracking-wider">⚔️ Active 3-Class Squad (Maps to Recruit Pads 1–3)</span>
+                    <span class="text-[11px] text-slate-400 font-semibold hidden sm:inline">Tap an equipped slot to remove</span>
+                </div>
+                <div id="activeSlotsContainer" class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+                    <!-- Populated dynamically by JS -->
+                </div>
+            </div>
+
+            <!-- All 8 Faction Helper Classes Grid (3 Starters + 5 Unlockable Tiers) -->
+            <div id="classCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-4">
+                <!-- Populated dynamically by JS -->
+            </div>
+
+            <!-- Continue to Map Selection -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-white/10">
+                <div class="text-xs text-slate-300 text-center sm:text-left">
+                    💡 <span class="font-bold text-white">Tip:</span> Each class card shows both its <span class="text-amber-300 font-bold">Blood Shard Unlock</span> &amp; <span class="text-emerald-300 font-bold">In-Game Spawn Req</span>!
+                </div>
+                <button type="button" id="btnProceedToMaps" onclick="proceedToMapSelect()"
+                    class="roblox-btn pulse-cta w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border-2 border-emerald-300/80 roblox-font text-base sm:text-lg text-white cursor-pointer">
+                    Next: Spin Battleground 🎰 →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 3: Single-Reel Battleground Slot Machine Screen -->
+    <div id="mapSelectModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-5 modal-scroll">
+        <div class="max-w-lg w-full glass-hud rounded-3xl p-5 sm:p-7 text-center border-2 border-amber-400/50 my-auto shadow-2xl">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <button type="button" id="btnBackToLoadout" onclick="backToLoadoutSelect()"
+                    class="roblox-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/20 text-xs sm:text-sm font-bold text-slate-200 cursor-pointer">
+                    ← Squad
+                </button>
+                <span id="selectedFactionBadge" class="px-3 py-1 rounded-full bg-red-500/25 border border-red-400/50 text-red-200 text-xs font-extrabold uppercase tracking-wider">
+                    🧛‍♂️ Vampire Lord
+                </span>
+                <div class="w-14 hidden sm:block"></div>
+            </div>
+
+            <div class="inline-block px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider mb-1.5">
+                🎰 Random Arena Roulette
+            </div>
+            <h2 class="roblox-font text-2xl sm:text-3xl text-white mb-1">
+                BATTLEGROUND ROULETTE
+            </h2>
+            <p id="slotStatusSubtitle" class="text-slate-300 text-xs sm:text-sm mb-4">
+                Spinning the single-reel selector to pick your arena...
+            </p>
+
+            <!-- Single-Reel Slot Machine Viewport -->
+            <div class="relative mx-auto max-w-sm rounded-3xl p-2 bg-gradient-to-b from-amber-500 via-yellow-400 to-amber-600 shadow-2xl mb-4">
+                <div class="relative overflow-hidden rounded-2xl bg-slate-950 border-2 border-black/80 h-[220px] sm:h-[240px]">
+                    <!-- Top & Bottom Drum Shading -->
+                    <div class="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-black/85 to-transparent z-20"></div>
+                    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/85 to-transparent z-20"></div>
+                    <!-- Center Payline Pointers -->
+                    <div class="pointer-events-none absolute inset-y-0 left-1.5 flex items-center z-20 text-amber-400 text-lg drop-shadow">▶</div>
+                    <div class="pointer-events-none absolute inset-y-0 right-1.5 flex items-center z-20 text-amber-400 text-lg drop-shadow">◀</div>
+
+                    <!-- Animated Vertical Reel Strip -->
+                    <div id="slotReelTrack" class="w-full will-change-transform">
+                        <!-- Populated dynamically by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selected Arena Details & Action Buttons -->
+            <div id="slotResultBox" class="rounded-2xl p-3 bg-black/50 border border-white/15 mb-4 text-left transition-opacity duration-200">
+                <div id="slotResultDesc" class="text-xs text-slate-200 leading-relaxed mb-1.5">
+                    Rolling across 5 unique 3D battlegrounds...
+                </div>
+                <div id="slotResultFlags" class="text-[11px] font-extrabold text-amber-300 flex flex-wrap gap-x-3 gap-y-0.5">
+                    <span>⚔️ War Banner</span>
+                    <span class="text-sky-300">🛡️ Swift Vitality Banner</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button type="button" id="btnRespinMap" onclick="startMapSlotSpin(false)"
+                    class="roblox-btn px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/20 roblox-font text-sm sm:text-base text-amber-300 cursor-pointer">
+                    🎰 Re-Spin
+                </button>
+                <button type="button" id="btnDeploySpunMap" onclick="deploySpunMap()"
+                    class="roblox-btn pulse-cta flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border-2 border-emerald-300/80 roblox-font text-sm sm:text-lg text-white cursor-pointer">
+                    ⚔️ Deploy Now!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Death Modal -->
+    <div id="deathModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4">
+        <div class="max-w-md w-full glass-hud rounded-3xl p-6 text-center border-2 border-red-500/50">
+            <div class="text-5xl mb-2">💀</div>
+            <h2 class="roblox-font text-3xl text-red-400 mb-2">YOU DIED</h2>
+            <p id="deathSummaryText" class="text-slate-300 text-sm mb-5">Your Commander has fallen in battle.</p>
+            <button type="button" onclick="returnToFactionPage()"
+                class="roblox-btn w-full py-3 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 border border-red-300/60 roblox-font text-base text-white cursor-pointer">
+                ← Return to Faction Page
+            </button>
+        </div>
+    </div>
+
+    <!-- Top-Center Banner Capture Bar -->
+    <div id="flagCaptureBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none glass-hud px-4 py-2 rounded-2xl border border-amber-400/50 text-center min-w-[240px]">
+        <div id="flagCaptureTitle" class="roblox-font text-xs sm:text-sm text-amber-300">🚩 CAPTURING BANNER</div>
+        <div class="w-48 h-2.5 bg-slate-800 rounded-full overflow-hidden mt-1 border border-white/15 mx-auto">
+            <div id="flagCaptureBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 w-0 transition-all duration-75"></div>
+        </div>
+    </div>
+
+    <!-- Top-Center Event Toast -->
+    <div id="eventToast" class="hidden fixed top-28 left-1/2 -translate-x-1/2 z-30 pointer-events-none px-4 py-2 rounded-2xl bg-slate-950/90 border-2 border-amber-400/70 text-amber-200 roblox-font text-xs sm:text-sm shadow-xl text-center">
+    </div>
+
+    <!-- Active HUD -->
+    <div id="hudContainer" class="hidden fixed inset-x-0 top-0 z-20 pointer-events-none safe-top px-2.5 sm:px-4">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-start justify-between gap-2">
+            <!-- Left: Commander HP & Currencies -->
+            <div class="glass-hud rounded-2xl p-2.5 sm:p-3 pointer-events-auto flex items-center gap-2.5">
+                <div id="factionAvatarIcon" class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-2xl">🧛‍♂️</div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="commanderTitle" class="roblox-font text-xs sm:text-sm text-white">Vampire Lord</span>
+                        <span id="hudMapBadge" class="px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-slate-200">🏰 Castle</span>
+                        <span id="autoSaveBadge" class="text-[10px] text-emerald-300 font-bold opacity-80">💾 Saved</span>
+                    </div>
+                    <div class="flex items-center gap-2 mt-1">
+                        <div class="w-28 sm:w-36 h-3 bg-slate-800 rounded-full overflow-hidden border border-white/15">
+                            <div id="hpBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 w-full transition-all duration-100"></div>
+                        </div>
+                        <span id="hpText" class="text-[11px] font-extrabold text-white">250/250</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5 mt-1 text-xs font-extrabold">
+                        <span class="text-amber-300"><span id="currencyIcon">🩸</span> <span id="currencyText">60</span></span>
+                        <span class="text-rose-300">💎 <span id="hudShardText">0</span></span>
+                        <span class="text-sky-300">👥 <span id="armyCountText">0/6</span></span>
+                        <span id="hudFlagStatus" class="text-amber-300">🚩 0/2 Flags</span>
+                        <span id="bannerBuffPill" class="hidden px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px]">🚩 DUAL BANNERS</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center: Wave Status -->
+            <div class="glass-hud rounded-2xl px-3.5 py-2 pointer-events-auto text-center">
+                <div class="flex items-center justify-center gap-1.5">
+                    <span id="waveText" class="roblox-font text-sm sm:text-base text-white">WAVE 1</span>
+                    <span id="bossBadge" class="hidden px-1.5 py-0.5 rounded bg-red-600 text-[10px] font-extrabold uppercase">BOSS (+2💎)</span>
+                </div>
+                <div class="w-32 sm:w-40 h-2 bg-slate-800 rounded-full overflow-hidden mt-1 border border-white/10 mx-auto">
+                    <div id="waveProgressBar" class="h-full bg-gradient-to-r from-rose-500 to-amber-400 w-full transition-all duration-150"></div>
+                </div>
+                <div id="waveEnemyText" class="text-[11px] font-bold text-slate-300 mt-0.5">Enemies: 5</div>
+            </div>
+
+            <!-- Right: Stances & Quick Tools -->
+            <div class="glass-hud rounded-2xl p-2 pointer-events-auto flex flex-col gap-1.5">
+                <div class="flex items-center gap-1">
+                    <button type="button" id="btnStanceFollow" onclick="setStance('FOLLOW')" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500 text-slate-950 cursor-pointer">Follow</button>
+                    <button type="button" id="btnStanceCharge" onclick="setStance('CHARGE')" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Charge</button>
+                    <button type="button" id="btnStanceHold" onclick="setStance('HOLD')" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Hold</button>
+                </div>
+                <div class="flex items-center justify-end gap-1">
+                    <button type="button" onclick="openSquadModalInGame()" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-600/80 hover:bg-indigo-500 text-white cursor-pointer">⚔️ Squad</button>
+                    <button type="button" onclick="openMapModalInGame()" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-600/80 hover:bg-amber-500 text-white cursor-pointer">🎰 Map</button>
+                    <button type="button" id="btnCycleZoom" onclick="cycleZoom()" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">🎥</button>
+                    <button type="button" id="btnToggleMute" onclick="toggleMute()" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">🔊</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Touch Controls Layer -->
+    <div id="touchControlsLayer" class="hidden fixed inset-x-0 bottom-24 z-20 pointer-events-none safe-bottom px-4">
+        <div class="max-w-6xl mx-auto flex items-end justify-between">
+            <div id="joystickBase" class="pointer-events-auto">
+                <div id="joystickKnob"></div>
+            </div>
+            <div class="flex flex-col items-center gap-3 pointer-events-auto">
+                <button type="button" id="btnTouchPotion" onclick="useHealingPotion()"
+                    class="action-circle-btn w-14 h-14 bg-gradient-to-br from-rose-500 to-red-800 border-2 border-amber-200 text-white shadow-xl flex flex-col items-center justify-center cursor-pointer relative">
+                    <span class="text-base leading-none">🧪</span>
+                    <span id="touchPotionCharges" class="roblox-font text-[10px] mt-0.5 text-amber-200">3</span>
+                </button>
+                <button type="button" id="btnTouchAbility" onclick="triggerCommanderAbility()"
+                    class="action-circle-btn w-16 h-16 bg-gradient-to-br from-rose-500 to-purple-700 border-2 border-amber-300 text-white shadow-xl flex flex-col items-center justify-center cursor-pointer">
+                    <span class="text-lg leading-none">✨</span>
+                    <span id="touchAbilityLabel" class="roblox-font text-[10px] mt-0.5">NOVA</span>
+                </button>
+                <button type="button" id="btnTouchJump" onclick="triggerPlayerJump()"
+                    class="action-circle-btn w-14 h-14 bg-gradient-to-br from-sky-400 to-blue-600 border-2 border-white text-white shadow-xl flex flex-col items-center justify-center cursor-pointer">
+                    <span class="text-base leading-none">⬆️</span>
+                    <span class="roblox-font text-[10px] mt-0.5">JUMP</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Action Dock -->
+    <div id="bottomBar" class="hidden fixed inset-x-0 bottom-0 z-20 pointer-events-auto safe-bottom px-2 sm:px-4 pb-2">
+        <div class="max-w-4xl mx-auto glass-hud rounded-2xl p-1.5 sm:p-2 grid grid-cols-5 gap-1.5 sm:gap-2">
+            <button type="button" onclick="buyUnit(0)" class="roblox-btn rounded-xl py-1.5 px-1.5 bg-slate-800 hover:bg-slate-700 border border-white/15 text-center cursor-pointer">
+                <div id="btnT1Name" class="roblox-font text-[11px] sm:text-xs text-white truncate">+ Slot 1</div>
+                <div id="btnT1Cost" class="text-[10px] font-extrabold text-amber-300">🩸 20</div>
+            </button>
+            <button type="button" onclick="buyUnit(1)" class="roblox-btn rounded-xl py-1.5 px-1.5 bg-slate-800 hover:bg-slate-700 border border-white/15 text-center cursor-pointer">
+                <div id="btnT2Name" class="roblox-font text-[11px] sm:text-xs text-white truncate">+ Slot 2</div>
+                <div id="btnT2Cost" class="text-[10px] font-extrabold text-amber-300">🩸 55</div>
+            </button>
+            <button type="button" onclick="buyUnit(2)" class="roblox-btn rounded-xl py-1.5 px-1.5 bg-slate-800 hover:bg-slate-700 border border-white/15 text-center cursor-pointer">
+                <div id="btnT3Name" class="roblox-font text-[11px] sm:text-xs text-white truncate">+ Slot 3</div>
+                <div id="btnT3Cost" class="text-[10px] font-extrabold text-amber-300">🩸 110</div>
+            </button>
+            <button type="button" onclick="mergeUnits()" class="roblox-btn rounded-xl py-1.5 px-1.5 bg-amber-600/80 hover:bg-amber-500 border border-amber-300/60 text-center cursor-pointer">
+                <div class="roblox-font text-[11px] sm:text-xs text-white">⭐ Merge 3</div>
+                <div id="btnMergeStatus" class="text-[10px] font-extrabold text-amber-100">Need 3</div>
+            </button>
+            <button type="button" onclick="upgradeCap()" class="roblox-btn rounded-xl py-1.5 px-1.5 bg-cyan-700/80 hover:bg-cyan-600 border border-cyan-300/60 text-center cursor-pointer">
+                <div class="roblox-font text-[11px] sm:text-xs text-white">👥 Cap +2</div>
+                <div id="btnCapCost" class="text-[10px] font-extrabold text-cyan-100">🩸 50</div>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. PERSISTENT STORAGE, SOUND ENGINE & THREE.JS SCENE
+         * ============================================================================
+         */
+        const STORAGE_KEY = 'vvw_army_commander_save_v1';
+
+        function loadSavedProgression() {
+            const fallback = {
+                bloodShards: 0,
+                unlocked: {
+                    vampire: [0, 1, 2],
+                    werewolf: [0, 1, 2]
+                },
+                loadouts: {
+                    vampire: [0, 1, 2],
+                    werewolf: [0, 1, 2]
+                },
+                activeRun: null
+            };
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                return {
+                    bloodShards: Number.isFinite(parsed.bloodShards) ? Math.max(0, Math.floor(parsed.bloodShards)) : 0,
+                    unlocked: {
+                        vampire: Array.isArray(parsed.unlocked?.vampire) && parsed.unlocked.vampire.length > 0 ? parsed.unlocked.vampire : [0, 1, 2],
+                        werewolf: Array.isArray(parsed.unlocked?.werewolf) && parsed.unlocked.werewolf.length > 0 ? parsed.unlocked.werewolf : [0, 1, 2]
+                    },
+                    loadouts: {
+                        vampire: Array.isArray(parsed.loadouts?.vampire) && parsed.loadouts.vampire.length === 3 ? parsed.loadouts.vampire : [0, 1, 2],
+                        werewolf: Array.isArray(parsed.loadouts?.werewolf) && parsed.loadouts.werewolf.length === 3 ? parsed.loadouts.werewolf : [0, 1, 2]
+                    },
+                    activeRun: parsed.activeRun || null
+                };
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg, durationMs = 2400) {
+            const el = document.getElementById('eventToast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('hidden');
+            }, durationMs);
+        }
+
+        const sfx = {
+            ctx: null,
+            muted: false,
+            init() {
+                if (this.muted) return;
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (e) {}
+            },
+            playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.12, endFreq = null) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (endFreq !== null) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+                    }
+                    gain.gain.setValueAtTime(gainVal, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {}
+            },
+            playJump() { this.playTone(250, 'sine', 0.14, 0.11, 520); },
+            playLand() { this.playTone(135, 'triangle', 0.08, 0.08, 70); },
+            playSlash() { this.playTone(380, 'sawtooth', 0.07, 0.06, 150); },
+            playCoin() { this.playTone(780, 'sine', 0.09, 0.1, 1180); },
+            playRecruit() { this.playTone(440, 'triangle', 0.14, 0.11, 660); },
+            playMerge() { this.playTone(523, 'triangle', 0.22, 0.14, 1046); },
+            playUpgrade() { this.playTone(490, 'sine', 0.18, 0.12, 880); },
+            playAbility() { this.playTone(220, 'sawtooth', 0.28, 0.14, 620); },
+            playFlagCapture() { this.playTone(587, 'triangle', 0.26, 0.14, 987); }
+        };
+
+        const canvas = document.getElementById('gameCanvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x111322);
+        scene.fog = new THREE.FogExp2(0x111322, 0.011);
+
+        const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 260);
+        camera.position.set(0, 18, 28);
+
+        const hemiLight = new THREE.HemisphereLight(0xc7d2fe, 0x1e1b2e, 0.95);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfff1f2, 1.35);
+        dirLight.position.set(22, 38, 24);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.left = -75;
+        dirLight.shadow.camera.right = 75;
+        dirLight.shadow.camera.top = 75;
+        dirLight.shadow.camera.bottom = -75;
+        dirLight.shadow.bias = -0.00025;
+        scene.add(dirLight);
+
+        const mapGroup = new THREE.Group();
+        scene.add(mapGroup);
+
+        let walkableBoxes = [];
+        let solidObstacles = [];
+        let hazardLiquids = [];
+        let simulatorPads = [];
+        let player = null;
+        let allies = [];
+        let enemies = [];
+        let projectiles = [];
+        let drops = [];
+        let shardDrops = [];
+        let particles = [];
+        let floatingTexts = [];
+        const keys = {};
+        const joystickState = { active: false, pointerId: null, dx: 0, dy: 0 };
+
+        /**
+         * ============================================================================
+         * 2. FACTIONS, 8 HELPER CLASSES & 5 BATTLEGROUND MAPS
+         * ============================================================================
+         */
+        const FACTIONS = {
+            vampire: {
+                id: 'vampire',
+                name: 'Vampire Coven',
+                commanderTitle: 'Vampire Lord',
+                icon: '🧛‍♂️',
+                currencyName: 'Blood Essence',
+                currencyIcon: '🩸',
+                abilityName: 'Crimson Nova',
+                abilityShort: 'NOVA',
+                primaryColor: 0xdc2626,
+                secondaryColor: 0x1e1b2e,
+                skinColor: 0xf1d5d5,
+                accentColor: 0xfacc15,
+                units: [
+                    { id: 'v_thrall', name: 'Blood Thrall', short: 'Thrall', shardCost: 0, icon: '🗡️', role: 'Fast Melee', cost: 20, hp: 70, dmg: 14, speed: 6.4, range: 2.2, cooldown: 0.9, scale: 0.85, color: 0x991b1b, ranged: false, gear: 'fangs' },
+                    { id: 'v_knight', name: 'Dread Knight', short: 'Knight', shardCost: 0, icon: '🛡️', role: 'Heavy Tank', cost: 55, hp: 185, dmg: 26, speed: 4.8, range: 2.5, cooldown: 1.15, scale: 1.05, color: 0x4c1d95, ranged: false, gear: 'greatsword' },
+                    { id: 'v_mage', name: 'Nosferatu Mage', short: 'Mage', shardCost: 0, icon: '🔮', role: 'Blood Caster', cost: 110, hp: 115, dmg: 44, speed: 5.2, range: 11.5, cooldown: 1.35, scale: 0.95, color: 0xbe123c, ranged: true, projColor: 0xff1e56, gear: 'staff' },
+                    { id: 'v_duelist', name: 'Sanguine Duelist', short: 'Duelist', shardCost: 15, icon: '⚔️', role: 'Twin-Blade Assassin', cost: 135, hp: 230, dmg: 52, speed: 7.4, range: 2.6, cooldown: 0.72, scale: 1.0, color: 0xe11d48, ranged: false, gear: 'twinblades' },
+                    { id: 'v_reaper', name: 'Crimson Reaper', short: 'Reaper', shardCost: 30, icon: '🪓', role: 'Scythe Cleaver', cost: 175, hp: 340, dmg: 76, speed: 5.8, range: 3.1, cooldown: 0.95, scale: 1.15, color: 0x881337, ranged: false, gear: 'scythe' },
+                    { id: 'v_stalker', name: 'Shadow Stalker', short: 'Stalker', shardCost: 45, icon: '🦇', role: 'Winged Sniper', cost: 220, hp: 275, dmg: 98, speed: 6.8, range: 14.0, cooldown: 1.05, scale: 1.08, color: 0x581c87, ranged: true, projColor: 0xc084fc, gear: 'wings' },
+                    { id: 'v_archon', name: 'Blood Archon', short: 'Archon', shardCost: 60, icon: '👑', role: 'Royal Juggernaut', cost: 280, hp: 520, dmg: 122, speed: 5.5, range: 3.3, cooldown: 0.92, scale: 1.28, color: 0xb91c1c, ranged: false, gear: 'crown_halberd' },
+                    { id: 'v_elder', name: 'Elder Nosferatu', short: 'Elder', shardCost: 75, icon: '☄️', role: 'Apex Blood Lord', cost: 350, hp: 460, dmg: 165, speed: 6.3, range: 16.0, cooldown: 0.95, scale: 1.32, color: 0x4a044e, ranged: true, projColor: 0xf43f5e, gear: 'apex_vamp' }
+                ]
+            },
+            werewolf: {
+                id: 'werewolf',
+                name: 'Silver Pack',
+                commanderTitle: 'Alpha Werewolf',
+                icon: '🐺',
+                currencyName: 'Moon Shards',
+                currencyIcon: '🌙',
+                abilityName: 'Alpha Howl',
+                abilityShort: 'HOWL',
+                primaryColor: 0x38bdf8,
+                secondaryColor: 0x1e293b,
+                skinColor: 0x94a3b8,
+                accentColor: 0xfacc15,
+                units: [
+                    { id: 'w_pup', name: 'Feral Pup', short: 'Pup', shardCost: 0, icon: '🐾', role: 'Fast Striker', cost: 20, hp: 75, dmg: 15, speed: 6.8, range: 2.2, cooldown: 0.85, scale: 0.85, color: 0x475569, ranged: false, gear: 'claws' },
+                    { id: 'w_brute', name: 'Dire Brute', short: 'Brute', shardCost: 0, icon: '🐻‍❄️', role: 'Alpha Tank', cost: 55, hp: 195, dmg: 28, speed: 5.0, range: 2.5, cooldown: 1.1, scale: 1.06, color: 0x1d4ed8, ranged: false, gear: 'maul' },
+                    { id: 'w_shaman', name: 'Moon Shaman', short: 'Shaman', shardCost: 0, icon: '🌩️', role: 'Lunar Caster', cost: 110, hp: 120, dmg: 46, speed: 5.5, range: 11.5, cooldown: 1.3, scale: 0.95, color: 0x0284c7, ranged: true, projColor: 0x38bdf8, gear: 'staff' },
+                    { id: 'w_prowler', name: 'Timber Prowler', short: 'Prowler', shardCost: 15, icon: '🐺', role: 'Twin-Fang Raider', cost: 135, hp: 240, dmg: 55, speed: 7.8, range: 2.6, cooldown: 0.7, scale: 1.0, color: 0x0ea5e9, ranged: false, gear: 'twinblades' },
+                    { id: 'w_ravager', name: 'Ironclaw Ravager', short: 'Ravager', shardCost: 30, icon: '⚙️', role: 'Crescent Cleaver', cost: 175, hp: 355, dmg: 80, speed: 6.0, range: 3.1, cooldown: 0.92, scale: 1.15, color: 0x1e3a8a, ranged: false, gear: 'scythe' },
+                    { id: 'w_stalker', name: 'Frostfang Stalker', short: 'Frostfang', shardCost: 45, icon: '❄️', role: 'Winged Tempest', cost: 220, hp: 285, dmg: 102, speed: 7.0, range: 14.0, cooldown: 1.02, scale: 1.08, color: 0x0369a1, ranged: true, projColor: 0x7dd3fc, gear: 'wings' },
+                    { id: 'w_stormcaller', name: 'Stormcaller Shaman', short: 'Stormcall', shardCost: 60, icon: '👑', role: 'Pack Warlord', cost: 280, hp: 540, dmg: 128, speed: 5.8, range: 3.3, cooldown: 0.9, scale: 1.28, color: 0x2563eb, ranged: false, gear: 'crown_halberd' },
+                    { id: 'w_fenrir', name: 'Primal Fenrir', short: 'Fenrir', shardCost: 75, icon: '🌕', role: 'Apex Moon Lord', cost: 350, hp: 485, dmg: 172, speed: 6.6, range: 16.0, cooldown: 0.92, scale: 1.32, color: 0x0f172a, ranged: true, projColor: 0xfacc15, gear: 'apex_wolf' }
+                ]
+            }
+        };
+
+        const MAPS = [
+            {
+                id: 'castle',
+                name: 'Crimson Castle Courtyard',
+                shortName: 'Castle',
+                icon: '🏰',
+                desc: 'Gothic courtyard with stepped bastions, ancient ruins, and a central moat hazard.',
+                skyColor: 0x160d18,
+                fogColor: 0x160d18,
+                fogDensity: 0.011,
+                floorColor: 0x2d2438,
+                platformColor: 0x4c1d24,
+                baseColor: 0x3b2f4a,
+                ruinColor: 0x57534e,
+                gridPrimary: 0x9f1239,
+                gridSecondary: 0x291d33,
+                moonColor: 0xfb7185,
+                moonScale: 1.05,
+                bounds: { minX: -42, maxX: 42, minZ: -42, maxZ: 42 },
+                playerSpawn: { x: 0, z: 22 },
+                baseAnchor: { x: 0, z: 22 },
+                enemySpawns: [{ x: 0, z: -28, spreadX: 24 }, { x: -24, z: -22, spreadX: 14 }, { x: 24, z: -22, spreadX: 14 }],
+                flags: [
+                    { id: 'war_castle', type: 'WAR', x: 0, y: 2.6, z: -15, spotName: 'Throne Dais', buffLabel: '+35% ATK & +15% Spd', shortTag: '⚔️ War', ringColor: 0xf43f5e },
+                    { id: 'vit_castle', type: 'VITALITY', x: -22, y: 2.65, z: 2, spotName: 'West Bastion', buffLabel: '+25% Spd & +4 HP/s', shortTag: '🛡️ Swift', ringColor: 0x38bdf8 }
+                ]
+            },
+            {
+                id: 'silverwood',
+                name: 'Silverwood Full Moon',
+                shortName: 'Silverwood',
+                icon: '🌲',
+                desc: 'Wide woodland valley split by a moonlit river with 3 log bridges and mossy temple ruins.',
+                skyColor: 0x0b192c,
+                fogColor: 0x0b192c,
+                fogDensity: 0.0095,
+                floorColor: 0x16302b,
+                platformColor: 0x451a03,
+                baseColor: 0x1e3a34,
+                ruinColor: 0x475569,
+                gridPrimary: 0x0ea5e9,
+                gridSecondary: 0x132a28,
+                moonColor: 0xf8fafc,
+                moonScale: 1.25,
+                bounds: { minX: -56, maxX: 56, minZ: -32, maxZ: 32 },
+                playerSpawn: { x: 0, z: 18 },
+                baseAnchor: { x: 0, z: 18 },
+                enemySpawns: [{ x: 0, z: -22, spreadX: 34 }, { x: -34, z: -18, spreadX: 18 }, { x: 34, z: -18, spreadX: 18 }],
+                flags: [
+                    { id: 'war_woods', type: 'WAR', x: 0, y: 0.55, z: 0, spotName: 'Center Bridge', buffLabel: '+35% ATK & +15% Spd', shortTag: '⚔️ War', ringColor: 0xf43f5e },
+                    { id: 'vit_woods', type: 'VITALITY', x: -28, y: 0.55, z: 0, spotName: 'West Crossing', buffLabel: '+25% Spd & +4 HP/s', shortTag: '🛡️ Swift', ringColor: 0x38bdf8 }
+                ]
+            },
+            {
+                id: 'catacombs',
+                name: 'Sunken Blood Catacombs',
+                shortName: 'Catacombs',
+                icon: '🩸',
+                desc: 'Subterranean crypt corridor with raised altars, shattered pillars, and a crimson blood tide.',
+                skyColor: 0x190910,
+                fogColor: 0x190910,
+                fogDensity: 0.011,
+                floorColor: 0x271924,
+                platformColor: 0x581c87,
+                baseColor: 0x3b1d36,
+                ruinColor: 0x52525b,
+                gridPrimary: 0xe11d48,
+                gridSecondary: 0x241420,
+                moonColor: 0xf43f5e,
+                moonScale: 0.9,
+                bounds: { minX: -30, maxX: 30, minZ: -53, maxZ: 53 },
+                playerSpawn: { x: 0, z: 26 },
+                baseAnchor: { x: 0, z: 26 },
+                enemySpawns: [{ x: 0, z: -38, spreadX: 18 }, { x: -16, z: -32, spreadX: 10 }, { x: 16, z: -32, spreadX: 10 }],
+                flags: [
+                    { id: 'war_crypt', type: 'WAR', x: 0, y: 1.8, z: 0, spotName: 'Crypt Altar', buffLabel: '+35% ATK & +15% Spd', shortTag: '⚔️ War', ringColor: 0xf43f5e },
+                    { id: 'vit_crypt', type: 'VITALITY', x: 18, y: 1.1, z: -12, spotName: 'East Ledge', buffLabel: '+25% Spd & +4 HP/s', shortTag: '🛡️ Swift', ringColor: 0x38bdf8 }
+                ]
+            },
+            {
+                id: 'frostfang',
+                name: 'Frostfang Alpine Peak',
+                shortName: 'Frostfang',
+                icon: '❄️',
+                desc: 'Stepped glacier terraces with frozen monoliths, high ledges, and crisp mountain air.',
+                skyColor: 0x0c192e,
+                fogColor: 0x0c192e,
+                fogDensity: 0.009,
+                floorColor: 0x1e3a5f,
+                platformColor: 0x38bdf8,
+                baseColor: 0x274c77,
+                ruinColor: 0x64748b,
+                gridPrimary: 0x7dd3fc,
+                gridSecondary: 0x162b47,
+                moonColor: 0xe0f2fe,
+                moonScale: 1.15,
+                bounds: { minX: -46, maxX: 46, minZ: -46, maxZ: 46 },
+                playerSpawn: { x: 0, z: 24 },
+                baseAnchor: { x: 0, z: 24 },
+                enemySpawns: [{ x: 0, z: -30, spreadX: 26 }, { x: -24, z: -24, spreadX: 14 }, { x: 24, z: -24, spreadX: 14 }],
+                flags: [
+                    { id: 'war_peak', type: 'WAR', x: 0, y: 3.0, z: -5, spotName: 'Summit Terrace', buffLabel: '+35% ATK & +15% Spd', shortTag: '⚔️ War', ringColor: 0xf43f5e },
+                    { id: 'vit_peak', type: 'VITALITY', x: -22, y: 1.5, z: 11, spotName: 'Glacier Shelf', buffLabel: '+25% Spd & +4 HP/s', shortTag: '🛡️ Swift', ringColor: 0x38bdf8 }
+                ]
+            },
+            {
+                id: 'obsidian',
+                name: 'Obsidian Rift Fortress',
+                shortName: 'Obsidian Rift',
+                icon: '🌋',
+                desc: 'Volcanic causeways and basalt bridges suspended over a bubbling lake of molten magma.',
+                skyColor: 0x1c0c09,
+                fogColor: 0x1c0c09,
+                fogDensity: 0.01,
+                floorColor: 0x291512,
+                platformColor: 0x3f3f46,
+                baseColor: 0x27272a,
+                ruinColor: 0x52525b,
+                gridPrimary: 0xf97316,
+                gridSecondary: 0x24120e,
+                moonColor: 0xfb923c,
+                moonScale: 1.1,
+                bounds: { minX: -52, maxX: 52, minZ: -52, maxZ: 52 },
+                playerSpawn: { x: 0, z: 18 },
+                baseAnchor: { x: 0, z: 18 },
+                enemySpawns: [{ x: 0, z: -32, spreadX: 26 }, { x: -26, z: -24, spreadX: 14 }, { x: 26, z: -24, spreadX: 14 }],
+                flags: [
+                    { id: 'war_rift', type: 'WAR', x: 0, y: 1.6, z: 0, spotName: 'Crater Core', buffLabel: '+35% ATK & +15% Spd', shortTag: '⚔️ War', ringColor: 0xf43f5e },
+                    { id: 'vit_rift', type: 'VITALITY', x: 24, y: 0.5, z: 0, spotName: 'East Causeway', buffLabel: '+25% Spd & +4 HP/s', shortTag: '🛡️ Swift', ringColor: 0x38bdf8 }
+                ]
+            }
+        ];
+
+        const ZOOM_PRESETS = [16, 22, 30];
+        const savedProg = loadSavedProgression();
+
+        const state = {
+            started: false,
+            faction: 'vampire',
+            mapId: 'castle',
+            spunMapId: 'castle',
+            isSpinningMap: false,
+            bloodShards: savedProg.bloodShards,
+            unlocked: savedProg.unlocked,
+            loadouts: savedProg.loadouts,
+            currency: 60,
+            maxArmy: 6,
+            capUpgradeCost: 50,
+            powerLevel: 1,
+            powerUpgradeCost: 75,
+            stance: 'FOLLOW',
+            wave: 1,
+            enemiesToSpawn: 5,
+            enemiesRemainingInWave: 5,
+            spawnTimer: 0.8,
+            potionCharges: 3,
+            potionMaxCharges: 3,
+            potionRechargeTimer: 0,
+            potionRechargeDuration: 10.0,
+            abilityCooldown: 0,
+            abilityMaxCooldown: 7.0,
+            cameraYaw: 0,
+            cameraPitch: 0.56,
+            zoomIndex: 1,
+            flags: []
+        };
+
+        /**
+         * ============================================================================
+         * 3. PROGRESSION, FACTION LOADOUT & SINGLE-REEL BATTLEGROUND SLOT MACHINE
+         * ============================================================================
+         */
+        function saveProgression() {
+            try {
+                const payload = {
+                    bloodShards: state.bloodShards,
+                    unlocked: state.unlocked,
+                    loadouts: state.loadouts,
+                    activeRun: state.started && player && player.hp > 0 ? {
+                        faction: state.faction,
+                        mapId: state.mapId,
+                        currency: state.currency,
+                        maxArmy: state.maxArmy,
+                        capUpgradeCost: state.capUpgradeCost,
+                        powerLevel: state.powerLevel,
+                        powerUpgradeCost: state.powerUpgradeCost,
+                        stance: state.stance,
+                        wave: state.wave,
+                        playerHp: Math.max(1, Math.round(player.hp)),
+                        allies: allies.map(a => ({ unitIndex: a.unitIndex, star: a.star || 1 }))
+                    } : null
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+        }
+
+        function refreshResumeBanner() {
+            const prog = loadSavedProgression();
+            const banner = document.getElementById('resumeSaveBanner');
+            const details = document.getElementById('resumeSaveDetails');
+            if (!banner || !details) return;
+            const run = prog.activeRun;
+            if (run && FACTIONS[run.faction]) {
+                const fac = FACTIONS[run.faction];
+                const mp = MAPS.find(m => m.id === run.mapId) || MAPS[0];
+                details.textContent = `${fac.commanderTitle} • ${mp.icon} ${mp.shortName} • Wave ${run.wave} • ${fac.currencyIcon} ${run.currency}`;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function clearSavedBattleOnly() {
+            const prog = loadSavedProgression();
+            prog.activeRun = null;
+            state.started = false;
+            saveProgression();
+            refreshResumeBanner();
+            showToast('🗑️ Saved run cleared');
+        }
+
+        function setBackToWebsiteVisibility(visible) {
+            const button = document.getElementById('backToWebsiteButton');
+            if (button) button.style.display = visible ? 'inline-flex' : 'none';
+        }
+
+        function selectFaction(factionKey) {
+            if (!FACTIONS[factionKey]) return;
+            setBackToWebsiteVisibility(false);
+            sfx.init();
+            sfx.playRecruit();
+            state.faction = factionKey;
+            document.getElementById('factionSelectModal').classList.add('hidden');
+            document.getElementById('loadoutSelectModal').classList.remove('hidden');
+            renderLoadoutUI();
+            saveProgression();
+        }
+
+        function backToFactionSelect() {
+            setBackToWebsiteVisibility(true);
+            document.getElementById('loadoutSelectModal').classList.add('hidden');
+            document.getElementById('factionSelectModal').classList.remove('hidden');
+            refreshResumeBanner();
+        }
+
+        function renderLoadoutUI() {
+            const fac = FACTIONS[state.faction];
+            const unlockedSet = new Set(state.unlocked[state.faction] || [0, 1, 2]);
+            let equipped = [...(state.loadouts[state.faction] || [0, 1, 2])];
+            equipped = equipped.map(idx => unlockedSet.has(idx) ? idx : 0);
+            state.loadouts[state.faction] = equipped;
+
+            document.getElementById('loadoutShardCount').textContent = state.bloodShards;
+            document.getElementById('loadoutTitle').textContent = `${fac.icon} ${fac.name.toUpperCase()} — 3-CLASS SQUAD`;
+
+            const slotsEl = document.getElementById('activeSlotsContainer');
+            slotsEl.innerHTML = '';
+            for (let s = 0; s < 3; s++) {
+                const unitIdx = equipped[s];
+                const u = fac.units[unitIdx];
+                const slotCard = document.createElement('button');
+                slotCard.type = 'button';
+                slotCard.className = 'rounded-xl p-2.5 bg-slate-900/90 border-2 border-amber-400/60 hover:border-amber-300 text-left transition cursor-pointer';
+                slotCard.onclick = () => {
+                    if (!unlockedSet.has(0)) return;
+                    equipped[s] = 0;
+                    state.loadouts[state.faction] = equipped;
+                    saveProgression();
+                    renderLoadoutUI();
+                };
+                slotCard.innerHTML = `
+                    <div class="flex items-center justify-between text-[10px] font-extrabold text-amber-300 uppercase mb-1">
+                        <span>Slot ${s + 1}</span>
+                        <span>${u.icon}</span>
+                    </div>
+                    <div class="roblox-font text-xs sm:text-sm text-white truncate">${u.name}</div>
+                    <div class="text-[10px] text-emerald-300 font-bold mt-0.5">Spawn: ${fac.currencyIcon} ${u.cost} + 👥 Spawns 1</div>
+                `;
+                slotsEl.appendChild(slotCard);
+            }
+
+            const gridEl = document.getElementById('classCardsGrid');
+            gridEl.innerHTML = '';
+            fac.units.forEach((u, idx) => {
+                const isUnlocked = unlockedSet.has(idx);
+                const slotPos = equipped.indexOf(idx);
+                const isEquipped = slotPos !== -1;
+                const canAffordUnlock = !isUnlocked && state.bloodShards >= u.shardCost;
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-3 border-2 flex flex-col justify-between transition ${
+                    isEquipped
+                        ? 'bg-gradient-to-b from-slate-800 to-slate-950 border-emerald-400/80'
+                        : isUnlocked
+                            ? 'bg-slate-900/85 border-white/15'
+                            : 'bg-slate-950/80 border-rose-500/35'
+                }`;
+
+                const unlockBadge = u.shardCost === 0
+                    ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold">STARTER</span>`
+                    : isUnlocked
+                        ? `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-extrabold">UNLOCKED (${u.shardCost}💎)</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-200 text-[10px] font-extrabold">🔒 ${u.shardCost} 💎</span>`;
+
+                let actionBtnHtml = '';
+                if (isUnlocked) {
+                    actionBtnHtml = isEquipped
+                        ? `<button type="button" onclick="toggleEquipUnit(${idx})" class="roblox-btn w-full py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">✓ Equipped (Slot ${slotPos + 1})</button>`
+                        : `<button type="button" onclick="toggleEquipUnit(${idx})" class="roblox-btn w-full py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer">+ Equip to Squad</button>`;
+                } else {
+                    actionBtnHtml = `<button type="button" ${canAffordUnlock ? '' : 'disabled'} onclick="unlockHelperClass(${idx})" class="roblox-btn w-full py-1.5 rounded-xl ${canAffordUnlock ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'} text-xs font-extrabold cursor-pointer">🔓 Unlock (${u.shardCost} 💎)</button>`;
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-1 mb-1.5">
+                            <span class="text-xl">${u.icon}</span>
+                            ${unlockBadge}
+                        </div>
+                        <div class="roblox-font text-sm text-white leading-tight">${u.name}</div>
+                        <div class="text-[11px] text-slate-300 font-semibold mb-2">${u.role} • ❤️ ${u.hp} • ⚔️ ${u.dmg}</div>
+                        <div class="rounded-lg bg-black/45 px-2 py-1 text-[10px] font-bold text-amber-200 border border-white/10 mb-2.5">
+                            ⚡ Spawn: ${fac.currencyIcon} ${u.cost} ${fac.currencyName.split(' ')[1] || ''} • 👥 Spawns 1
+                        </div>
+                    </div>
+                    ${actionBtnHtml}
+                `;
+                gridEl.appendChild(card);
+            });
+        }
+
+        function unlockHelperClass(unitIndex) {
+            const fac = FACTIONS[state.faction];
+            const u = fac.units[unitIndex];
+            if (!u) return;
+            const unlockedSet = new Set(state.unlocked[state.faction] || [0, 1, 2]);
+            if (unlockedSet.has(unitIndex)) return;
+            if (state.bloodShards < u.shardCost) {
+                showToast(`Need ${u.shardCost} 💎 Blood Shards!`);
+                return;
+            }
+            state.bloodShards -= u.shardCost;
+            unlockedSet.add(unitIndex);
+            state.unlocked[state.faction] = Array.from(unlockedSet).sort((a, b) => a - b);
+
+            const equipped = [...(state.loadouts[state.faction] || [0, 1, 2])];
+            if (equipped.indexOf(unitIndex) === -1) {
+                const replaceIdx = equipped.findIndex(id => id < 3);
+                equipped[replaceIdx !== -1 ? replaceIdx : 2] = unitIndex;
+                state.loadouts[state.faction] = equipped;
+            }
+
+            sfx.playUpgrade();
+            showToast(`🎉 Unlocked ${u.icon} ${u.name}!`);
+            saveProgression();
+            renderLoadoutUI();
+        }
+
+        function toggleEquipUnit(unitIndex) {
+            const unlockedSet = new Set(state.unlocked[state.faction] || [0, 1, 2]);
+            if (!unlockedSet.has(unitIndex)) return;
+            const equipped = [...(state.loadouts[state.faction] || [0, 1, 2])];
+            const existingPos = equipped.indexOf(unitIndex);
+            if (existingPos !== -1) {
+                equipped[existingPos] = 0;
+            } else {
+                const slotToUse = equipped.findIndex(id => id === 0);
+                equipped[slotToUse !== -1 ? slotToUse : 2] = unitIndex;
+            }
+            state.loadouts[state.faction] = equipped;
+            sfx.playRecruit();
+            saveProgression();
+            renderLoadoutUI();
+        }
+
+        function proceedToMapSelect() {
+            const fac = FACTIONS[state.faction];
+            document.getElementById('loadoutSelectModal').classList.add('hidden');
+            document.getElementById('mapSelectModal').classList.remove('hidden');
+            document.getElementById('selectedFactionBadge').textContent = `${fac.icon} ${fac.commanderTitle}`;
+            startMapSlotSpin(true);
+        }
+
+        function backToLoadoutSelect() {
+            document.getElementById('mapSelectModal').classList.add('hidden');
+            document.getElementById('loadoutSelectModal').classList.remove('hidden');
+            renderLoadoutUI();
+        }
+
+        let slotSpinRaf = null;
+        function startMapSlotSpin(autoDeployAfter = true) {
+            if (slotSpinRaf) {
+                cancelAnimationFrame(slotSpinRaf);
+                slotSpinRaf = null;
+            }
+            const track = document.getElementById('slotReelTrack');
+            const subtitle = document.getElementById('slotStatusSubtitle');
+            const descEl = document.getElementById('slotResultDesc');
+            const deployBtn = document.getElementById('btnDeploySpunMap');
+            if (!track) return;
+
+            const itemHeight = 220;
+            const loops = 5;
+            const strip = [];
+            for (let l = 0; l < loops; l++) {
+                for (let m = 0; m < MAPS.length; m++) {
+                    strip.push(MAPS[m]);
+                }
+            }
+            const chosenIdx = Math.floor(Math.random() * MAPS.length);
+            const targetMapIndexInStrip = (loops - 2) * MAPS.length + chosenIdx;
+            const targetMap = MAPS[chosenIdx];
+            state.spunMapId = targetMap.id;
+            state.isSpinningMap = true;
+            if (deployBtn) deployBtn.disabled = true;
+            if (subtitle) subtitle.textContent = 'Spinning single-reel battleground selector...';
+
+            track.innerHTML = strip.map(mp => `
+                <div style="height:${itemHeight}px" class="flex flex-col items-center justify-center px-4 text-center bg-gradient-to-b from-slate-900 to-slate-950 border-b border-white/10">
+                    <div class="text-5xl mb-2">${mp.icon}</div>
+                    <div class="roblox-font text-xl text-white">${mp.name}</div>
+                    <div class="text-[11px] font-bold text-amber-300 mt-1">⚔️ War Banner + 🛡️ Swift Vitality Banner</div>
+                </div>
+            `).join('');
+
+            const startY = 0;
+            const endY = -(targetMapIndexInStrip * itemHeight);
+            const duration = 1750;
+            const startTime = performance.now();
+            let lastTickStep = -1;
+
+            function stepSpin(now) {
+                const elapsed = now - startTime;
+                const t = Math.min(1, elapsed / duration);
+                const eased = 1 - Math.pow(1 - t, 3);
+                const curY = startY + (endY - startY) * eased;
+                track.style.transform = `translateY(${curY}px)`;
+
+                const step = Math.floor(Math.abs(curY) / itemHeight);
+                if (step !== lastTickStep) {
+                    lastTickStep = step;
+                    sfx.playTone(340 + (step % 5) * 65, 'triangle', 0.04, 0.05);
+                }
+
+                if (t < 1) {
+                    slotSpinRaf = requestAnimationFrame(stepSpin);
+                } else {
+                    state.isSpinningMap = false;
+                    if (deployBtn) deployBtn.disabled = false;
+                    if (subtitle) subtitle.textContent = `Landed on ${targetMap.icon} ${targetMap.name}!`;
+                    if (descEl) descEl.textContent = targetMap.desc;
+                    sfx.playFlagCapture();
+
+                    if (autoDeployAfter) {
+                        setTimeout(() => {
+                            const modal = document.getElementById('mapSelectModal');
+                            if (modal && !modal.classList.contains('hidden')) {
+                                deploySpunMap();
+                            }
+                        }, 650);
+                    }
+                }
+            }
+            slotSpinRaf = requestAnimationFrame(stepSpin);
+        }
+
+        function deploySpunMap() {
+            if (slotSpinRaf) {
+                cancelAnimationFrame(slotSpinRaf);
+                slotSpinRaf = null;
+            }
+            state.isSpinningMap = false;
+            const chosenMapId = state.spunMapId || 'castle';
+            document.getElementById('mapSelectModal').classList.add('hidden');
+            launchBattle(state.faction, chosenMapId, null);
+        }
+
+        function openSquadModalInGame() {
+            if (!state.started) return;
+            document.getElementById('loadoutSelectModal').classList.remove('hidden');
+            renderLoadoutUI();
+        }
+
+        function openMapModalInGame() {
+            if (!state.started) return;
+            const fac = FACTIONS[state.faction];
+            document.getElementById('selectedFactionBadge').textContent = `${fac.icon} ${fac.commanderTitle}`;
+            document.getElementById('mapSelectModal').classList.remove('hidden');
+            startMapSlotSpin(false);
+        }
+
+        function resumeSavedBattle() {
+            setBackToWebsiteVisibility(false);
+            const prog = loadSavedProgression();
+            if (!prog.activeRun || !FACTIONS[prog.activeRun.faction]) return;
+            document.getElementById('factionSelectModal').classList.add('hidden');
+            launchBattle(prog.activeRun.faction, prog.activeRun.mapId || 'castle', prog.activeRun);
+        }
+
+        function returnToFactionPage() {
+            setBackToWebsiteVisibility(true);
+            document.getElementById('deathModal').classList.add('hidden');
+            document.getElementById('hudContainer').classList.add('hidden');
+            document.getElementById('bottomBar').classList.add('hidden');
+            document.getElementById('touchControlsLayer').classList.add('hidden');
+            document.getElementById('flagCaptureBanner').classList.add('hidden');
+            state.started = false;
+            clearSavedBattleOnly();
+            document.getElementById('factionSelectModal').classList.remove('hidden');
+            refreshResumeBanner();
+        }
+
+        /**
+         * ============================================================================
+         * 4. 3D AVATAR BUILDER, ARENA ENVIRONMENT & SIMULATOR PADS
+         * ============================================================================
+         */
+        function createRobloxAvatar(opts = {}) {
+            const {
+                scale = 1.0,
+                shirtColor = 0xdc2626,
+                pantsColor = 0x1e293b,
+                skinColor = 0xf1d5d5,
+                accentColor = 0xfacc15,
+                isBoss = false,
+                gear = 'none'
+            } = opts;
+
+            const root = new THREE.Group();
+            const bodyGroup = new THREE.Group();
+            root.add(bodyGroup);
+
+            const matShirt = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.55 });
+            const matPants = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.65 });
+            const matSkin = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.5 });
+            const matAccent = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 0.25, roughness: 0.35 });
+            const matMetal = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.25 });
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.2, 0.62), matShirt);
+            torso.position.y = 1.65;
+            torso.castShadow = true;
+            bodyGroup.add(torso);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.76, 0.76), matSkin);
+            head.position.y = 2.65;
+            head.castShadow = true;
+            bodyGroup.add(head);
+
+            const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.05, 0.54), matPants);
+            leftLeg.position.set(-0.28, 0.525, 0);
+            leftLeg.castShadow = true;
+            root.add(leftLeg);
+
+            const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.05, 0.54), matPants);
+            rightLeg.position.set(0.28, 0.525, 0);
+            rightLeg.castShadow = true;
+            root.add(rightLeg);
+
+            const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.05, 0.48), matSkin);
+            leftArm.position.set(-0.8, 1.7, 0);
+            leftArm.castShadow = true;
+            bodyGroup.add(leftArm);
+
+            const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.05, 0.48), matSkin);
+            rightArm.position.set(0.8, 1.7, 0);
+            rightArm.castShadow = true;
+            bodyGroup.add(rightArm);
+
+            if (gear === 'twinblades') {
+                const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.95, 0.18), matMetal);
+                b1.position.set(0, -0.55, -0.35);
+                rightArm.add(b1);
+                const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.95, 0.18), matMetal);
+                b2.position.set(0, -0.55, -0.35);
+                leftArm.add(b2);
+            } else if (gear === 'scythe') {
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 8), matAccent);
+                shaft.position.set(0, -0.45, -0.35);
+                shaft.rotation.x = Math.PI * 0.35;
+                rightArm.add(shaft);
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.25, 1.15), matMetal);
+                blade.position.set(0, -0.95, -1.05);
+                rightArm.add(blade);
+            } else if (gear === 'wings') {
+                const wingGeo = new THREE.BoxGeometry(1.15, 0.85, 0.08);
+                const lw = new THREE.Mesh(wingGeo, matAccent);
+                lw.position.set(-0.95, 1.85, 0.35);
+                lw.rotation.y = 0.45;
+                bodyGroup.add(lw);
+                const rw = new THREE.Mesh(wingGeo, matAccent);
+                rw.position.set(0.95, 1.85, 0.35);
+                rw.rotation.y = -0.45;
+                bodyGroup.add(rw);
+            } else if (gear === 'crown_halberd' || gear === 'apex_vamp' || gear === 'apex_wolf' || isBoss) {
+                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.32, 8), matAccent);
+                crown.position.y = 3.16;
+                bodyGroup.add(crown);
+            }
+
+            root.scale.setScalar(scale);
+            scene.add(root);
+
+            return {
+                root,
+                bodyGroup,
+                leftArm,
+                rightArm,
+                leftLeg,
+                rightLeg
+            };
+        }
+
+        function addBoxCollider(x, topY, z, w, d, color, isWalkable = true, isSolidWall = false) {
+            const h = Math.max(0.4, topY + 2.0);
+            const mesh = new THREE.Mesh(
+                new THREE.BoxGeometry(w, h, d),
+                new THREE.MeshStandardMaterial({ color, roughness: 0.7 })
+            );
+            mesh.position.set(x, topY - h * 0.5, z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mapGroup.add(mesh);
+
+            const box = { minX: x - w * 0.5, maxX: x + w * 0.5, minZ: z - d * 0.5, maxZ: z + d * 0.5, topY };
+            if (isWalkable) walkableBoxes.push(box);
+            if (isSolidWall) solidObstacles.push(box);
+            return mesh;
+        }
+
+        function addAncientRuinCluster(x, z, color, seed = 0) {
+            const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 3.8 + (seed % 2) * 1.4, 10), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
+            p1.position.set(x, 1.9, z);
+            p1.castShadow = true;
+            p1.receiveShadow = true;
+            mapGroup.add(p1);
+            solidObstacles.push({ minX: x - 0.85, maxX: x + 0.85, minZ: z - 0.85, maxZ: z + 0.85, topY: 3.8 });
+
+            const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.68, 2.1, 10), new THREE.MeshStandardMaterial({ color, roughness: 0.88 }));
+            p2.position.set(x + 2.6, 1.05, z - 0.6);
+            p2.rotation.z = 0.22;
+            p2.castShadow = true;
+            mapGroup.add(p2);
+
+            const rubble = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+            rubble.position.set(x + 1.2, 0.45, z + 1.3);
+            rubble.castShadow = true;
+            mapGroup.add(rubble);
+        }
+
+        function addWaterHazard(x, z, w, d, color, label = 'Water') {
+            const waterMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(w, 0.25, d),
+                new THREE.MeshStandardMaterial({
+                    color,
+                    transparent: true,
+                    opacity: 0.72,
+                    roughness: 0.2,
+                    metalness: 0.25,
+                    emissive: color,
+                    emissiveIntensity: 0.22
+                })
+            );
+            waterMesh.position.set(x, -0.05, z);
+            waterMesh.receiveShadow = true;
+            mapGroup.add(waterMesh);
+
+            hazardLiquids.push({
+                minX: x - w * 0.5,
+                maxX: x + w * 0.5,
+                minZ: z - d * 0.5,
+                maxZ: z + d * 0.5,
+                mesh: waterMesh,
+                baseY: -0.05,
+                phase: x * 0.15 + z * 0.12,
+                label
+            });
+        }
+
+        function addBrazierOrLantern(x, y, z, glowColor, poleColor = 0x334155) {
+            const stand = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.14, 0.28, 1.8, 8),
+                new THREE.MeshStandardMaterial({ color: poleColor, metalness: 0.6, roughness: 0.4 })
+            );
+            stand.position.set(x, y + 0.9, z);
+            stand.castShadow = true;
+            mapGroup.add(stand);
+
+            const bowl = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.45, 0.2, 0.35, 10),
+                new THREE.MeshStandardMaterial({ color: poleColor, metalness: 0.7, roughness: 0.35 })
+            );
+            bowl.position.set(x, y + 1.85, z);
+            mapGroup.add(bowl);
+
+            const flame = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.34, 0),
+                new THREE.MeshBasicMaterial({ color: glowColor })
+            );
+            flame.position.set(x, y + 2.18, z);
+            mapGroup.add(flame);
+        }
+
+        // Shared low-cost scenery builders. These meshes are decorative only, so
+        // they never interfere with unit navigation or the existing collision model.
+        function addSceneryMesh(geometry, material, x, y, z, rx = 0, ry = 0, rz = 0, castShadow = true) {
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(x, y, z);
+            mesh.rotation.set(rx, ry, rz);
+            mesh.castShadow = castShadow;
+            mesh.receiveShadow = true;
+            mapGroup.add(mesh);
+            return mesh;
+        }
+
+        function addGroundPaver(x, z, w, d, color, rotation = 0) {
+            const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.94 });
+            return addSceneryMesh(new THREE.BoxGeometry(w, 0.12, d), mat, x, 0.045, z, 0, rotation, 0, false);
+        }
+
+        function addMapExtraLandmarks(mapCfg) {
+            const b = mapCfg.bounds;
+            const cx = (b.minX + b.maxX) * 0.5;
+            const cz = (b.minZ + b.maxZ) * 0.5;
+            const stone = new THREE.MeshStandardMaterial({ color: mapCfg.ruinColor, roughness: 0.9 });
+            const trim = new THREE.MeshStandardMaterial({ color: mapCfg.platformColor, roughness: 0.72 });
+            const glow = (color, intensity = 0.45) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity, roughness: 0.3 });
+
+            // A broken-stone route gives the arena a readable visual spine without
+            // covering the playable ground with a distracting full-strength grid.
+            const pathColor = mapCfg.id === 'frostfang' ? 0x9dbbd0 : mapCfg.id === 'silverwood' ? 0x536b50 : mapCfg.id === 'obsidian' ? 0x51403a : mapCfg.id === 'catacombs' ? 0x51404b : 0x574b5b;
+            for (let i = 0; i < 13; i++) {
+                const z = b.maxZ - 7 - i * ((b.maxZ - b.minZ - 14) / 12);
+                addGroundPaver(cx + Math.sin(i * 1.7) * 0.65, z, 4.2 + (i % 3) * 0.45, 2.5, pathColor, (i % 2 ? 0.035 : -0.035));
+            }
+
+            if (mapCfg.id === 'castle') {
+                // Four corner watchtowers, crenellations and a ceremonial throne gate.
+                [[b.minX + 4, b.minZ + 4], [b.maxX - 4, b.minZ + 4], [b.minX + 4, b.maxZ - 4], [b.maxX - 4, b.maxZ - 4]].forEach(([x,z], i) => {
+                    addSceneryMesh(new THREE.CylinderGeometry(2.0, 2.5, 8 + (i % 2), 8), stone, x, 4, z);
+                    addSceneryMesh(new THREE.ConeGeometry(2.65, 3.6, 8), trim, x, 9.8 + (i % 2) * 0.5, z);
+                    addSceneryMesh(new THREE.CylinderGeometry(2.2, 2.2, 0.55, 8), trim, x, 8.2, z);
+                });
+                [-1, 1].forEach(side => {
+                    const x = side * 8.4;
+                    addSceneryMesh(new THREE.BoxGeometry(1.2, 8, 1.2), stone, x, 4, -27);
+                    addSceneryMesh(new THREE.BoxGeometry(1.4, 1.2, 17), trim, x, 8.1, -27);
+                    addSceneryMesh(new THREE.ConeGeometry(0.9, 2.2, 4), glow(0xf43f5e, 0.65), x, 9.8, -27);
+                });
+                for (let i = 0; i < 9; i++) addGroundPaver(-8 + i * 2, -15, 1.8, 2.2, i % 2 ? 0x62515c : 0x453743);
+            } else if (mapCfg.id === 'silverwood') {
+                // Layered forest canopy, fallen logs and luminous fungi along the banks.
+                const bark = new THREE.MeshStandardMaterial({ color: 0x49301f, roughness: 1 });
+                const leavesA = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.95 });
+                const leavesB = new THREE.MeshStandardMaterial({ color: 0x1f6b45, roughness: 0.95 });
+                const trees = [[-49,-12],[-43,7],[-36,-25],[-18,-28],[18,-28],[36,-25],[43,8],[49,-12],[-48,27],[48,27]];
+                trees.forEach(([x,z],i) => {
+                    addSceneryMesh(new THREE.CylinderGeometry(0.42,0.72,4.8,7), bark, x, 2.4, z);
+                    addSceneryMesh(new THREE.ConeGeometry(3.1,6.4,7), i%2 ? leavesA : leavesB, x, 6.1, z);
+                    addSceneryMesh(new THREE.ConeGeometry(2.35,5.0,7), i%2 ? leavesB : leavesA, x, 8.1, z);
+                });
+                [-17,17].forEach(x => addSceneryMesh(new THREE.CylinderGeometry(0.65,0.85,12,8), bark, x, 0.65, 12, 0, 0, Math.PI/2));
+                [[-9,-7],[9,7],[-34,2],[34,-2]].forEach(([x,z],i) => {
+                    addSceneryMesh(new THREE.CylinderGeometry(0.18,0.28,0.55,8), bark, x, 0.28, z, 0, 0, 0, false);
+                    addSceneryMesh(new THREE.SphereGeometry(0.65,10,8), glow(i%2 ? 0x67e8f9 : 0xa3e635, 0.8), x, 0.78, z, 0, 0, 0, false);
+                });
+            } else if (mapCfg.id === 'catacombs') {
+                // Repeating crypt ribs and sarcophagus alcoves create a deep corridor.
+                for (let z = -39; z <= 35; z += 12) {
+                    [-1,1].forEach(side => {
+                        const x = side * 23;
+                        addSceneryMesh(new THREE.BoxGeometry(1.6,8,1.6), stone, x, 4, z);
+                        addSceneryMesh(new THREE.BoxGeometry(5.5,1.2,1.6), trim, side * 20.2, 7.8, z);
+                        addSceneryMesh(new THREE.BoxGeometry(1.4,1.1,1.6), trim, side * 17.5, 7.2, z);
+                    });
+                    addSceneryMesh(new THREE.BoxGeometry(43,0.75,1.0), stone, 0, 8.1, z);
+                }
+                [-22,22].forEach(x => {
+                    addSceneryMesh(new THREE.BoxGeometry(5,1.2,7), trim, x, 0.65, 27);
+                    addSceneryMesh(new THREE.BoxGeometry(3.8,0.8,5.5), stone, x, 1.55, 27);
+                    addSceneryMesh(new THREE.BoxGeometry(2.8,0.45,4.5), glow(0x7f1d3d,0.28), x, 2.15, 27, 0, 0.12);
+                });
+                [-1,1].forEach(side => {
+                    addSceneryMesh(new THREE.ConeGeometry(2.5,7,6), stone, side*25, 3.5, -42);
+                    addSceneryMesh(new THREE.ConeGeometry(2.5,7,6), stone, side*25, 3.5, 42);
+                });
+            } else if (mapCfg.id === 'frostfang') {
+                // Snow shelves, distant peaks and fractured ice crystals frame the arena.
+                const ice = new THREE.MeshStandardMaterial({ color: 0xb8e5f6, emissive: 0x2563a0, emissiveIntensity: 0.18, roughness: 0.22, metalness: 0.12 });
+                const snow = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.98 });
+                [[-39,-37,13],[0,-42,17],[39,-37,14],[-40,37,12],[40,37,15]].forEach(([x,z,h],i) => {
+                    addSceneryMesh(new THREE.ConeGeometry(8 + (i%2)*2,h,6), stone, x, h*0.48, z);
+                    addSceneryMesh(new THREE.ConeGeometry(4.2,h*0.48,6), snow, x, h*0.72, z);
+                });
+                [[-29,-8],[29,-8],[-34,18],[34,18],[-12,-34],[14,-35]].forEach(([x,z],i) => {
+                    const h = 4.5 + (i%3)*1.4;
+                    addSceneryMesh(new THREE.OctahedronGeometry(1.5,0), ice, x, h*0.5, z, 0.08, i*0.7, 0.12);
+                    addSceneryMesh(new THREE.ConeGeometry(1.0,h,5), ice, x+1.1, h*0.5, z+0.7, 0, 0.4, 0.12);
+                });
+            } else if (mapCfg.id === 'obsidian') {
+                // Broken basalt teeth, volcanic vents and glowing seams around the causeways.
+                const basalt = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.94 });
+                const lava = glow(0xf97316, 1.0);
+                [[-44,-44,10],[44,-44,12],[-44,44,11],[44,44,9],[-38,0,8],[38,0,9]].forEach(([x,z,h],i) => {
+                    addSceneryMesh(new THREE.CylinderGeometry(1.8,2.8,h,6), basalt, x, h*0.5, z, 0.08, i*0.4, 0.06);
+                    addSceneryMesh(new THREE.ConeGeometry(2.2,3.2,6), stone, x, h+1.2, z, 0.04, i*0.3, 0.02);
+                });
+                [[-11,-11],[11,-11],[-11,11],[11,11]].forEach(([x,z]) => {
+                    addSceneryMesh(new THREE.CylinderGeometry(1.4,2.0,0.35,8), basalt, x, 0.2, z);
+                    addSceneryMesh(new THREE.ConeGeometry(0.9,1.8,7), lava, x, 1.2, z);
+                });
+                for (let i=0;i<7;i++) {
+                    const x = -26 + i*8.5;
+                    addGroundPaver(x, -7.5, 5.2, 1.0, 0x3f2923, (i%2)*0.06);
+                    addGroundPaver(x, 7.5, 5.2, 1.0, 0x3f2923, -(i%2)*0.06);
+                }
+            }
+
+            // Small, restrained edge stones add scale and break up empty perimeter space.
+            const scatterMat = new THREE.MeshStandardMaterial({ color: pathColor, roughness: 1 });
+            for (let i=0;i<26;i++) {
+                const side = i%4;
+                const t = (Math.floor(i/4)+1)/8;
+                const x = side===0 ? b.minX+2 : side===1 ? b.maxX-2 : b.minX+t*(b.maxX-b.minX);
+                const z = side===2 ? b.minZ+2 : side===3 ? b.maxZ-2 : b.minZ+t*(b.maxZ-b.minZ);
+                addSceneryMesh(new THREE.DodecahedronGeometry(0.55+(i%3)*0.18,0), scatterMat, x, 0.38, z, i*0.17, i*0.31, 0, false);
+            }
+        }
+
+        function addMapDetailProps(mapCfg) {
+            const b = mapCfg.bounds;
+            const wallMat = new THREE.MeshStandardMaterial({ color: mapCfg.baseColor, roughness: 0.78 });
+            const trimMat = new THREE.MeshStandardMaterial({ color: mapCfg.platformColor, roughness: 0.65 });
+
+            // Perimeter low border curbs around the arena so edges feel framed and crisp
+            const northWall = new THREE.Mesh(new THREE.BoxGeometry(b.maxX - b.minX + 1.2, 1.1, 1.0), wallMat);
+            northWall.position.set((b.minX + b.maxX) * 0.5, 0.55, b.minZ - 0.3);
+            northWall.receiveShadow = true;
+            mapGroup.add(northWall);
+
+            const southWall = northWall.clone();
+            southWall.position.z = b.maxZ + 0.3;
+            mapGroup.add(southWall);
+
+            const westWall = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, b.maxZ - b.minZ + 1.2), wallMat);
+            westWall.position.set(b.minX - 0.3, 0.55, (b.minZ + b.maxZ) * 0.5);
+            westWall.receiveShadow = true;
+            mapGroup.add(westWall);
+
+            const eastWall = westWall.clone();
+            eastWall.position.x = b.maxX + 0.3;
+            mapGroup.add(eastWall);
+
+            // Corner stone capstones
+            [
+                [b.minX - 0.3, b.minZ - 0.3],
+                [b.maxX + 0.3, b.minZ - 0.3],
+                [b.minX - 0.3, b.maxZ + 0.3],
+                [b.maxX + 0.3, b.maxZ + 0.3]
+            ].forEach(([cx, cz]) => {
+                const cap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.5, 1.6), trimMat);
+                cap.position.set(cx, 0.75, cz);
+                cap.castShadow = true;
+                mapGroup.add(cap);
+            });
+
+            if (mapCfg.id === 'castle') {
+                // Gothic battlements & glowing crimson braziers
+                [-30, -10, 10, 30].forEach(bx => {
+                    const merlon = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 1.1), trimMat);
+                    merlon.position.set(bx, 1.5, b.minZ - 0.3);
+                    mapGroup.add(merlon);
+                });
+                addBrazierOrLantern(-11, 2.6, -18, 0xf43f5e);
+                addBrazierOrLantern(11, 2.6, -18, 0xf43f5e);
+                addBrazierOrLantern(-10, 0, 14, 0xfb7185);
+                addBrazierOrLantern(10, 0, 14, 0xfb7185);
+            } else if (mapCfg.id === 'silverwood') {
+                // Woodland pines & glowing moon mushrooms
+                const treePositions = [
+                    [-44, -22], [-18, -24], [18, -24], [44, -22],
+                    [-46, 18], [-22, 22], [22, 22], [46, 18]
+                ];
+                treePositions.forEach(([tx, tz], i) => {
+                    const trunk = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.45, 0.65, 3.6, 8),
+                        new THREE.MeshStandardMaterial({ color: 0x3f2314, roughness: 0.9 })
+                    );
+                    trunk.position.set(tx, 1.8, tz);
+                    trunk.castShadow = true;
+                    mapGroup.add(trunk);
+
+                    const foliage = new THREE.Mesh(
+                        new THREE.ConeGeometry(2.4 + (i % 2) * 0.4, 5.2, 7),
+                        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x14532d : 0x166534, roughness: 0.8 })
+                    );
+                    foliage.position.set(tx, 5.4, tz);
+                    foliage.castShadow = true;
+                    mapGroup.add(foliage);
+                });
+                addBrazierOrLantern(-6, 0.55, -4, 0x38bdf8, 0x1e293b);
+                addBrazierOrLantern(6, 0.55, 4, 0x38bdf8, 0x1e293b);
+            } else if (mapCfg.id === 'catacombs') {
+                // Crypt stone coffins & violet/crimson braziers
+                [-12, 12].forEach(cx => {
+                    const coffin = new THREE.Mesh(
+                        new THREE.BoxGeometry(2.2, 1.1, 4.4),
+                        new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.75 })
+                    );
+                    coffin.position.set(cx, 0.55, 16);
+                    coffin.castShadow = true;
+                    mapGroup.add(coffin);
+                });
+                addBrazierOrLantern(-5, 1.8, -4, 0xf43f5e);
+                addBrazierOrLantern(5, 1.8, 4, 0xc084fc);
+            } else if (mapCfg.id === 'frostfang') {
+                // Jagged glacial crystal spires & frost lanterns
+                const spireCoords = [
+                    [-32, -26, 6.2], [32, -26, 6.8], [-34, 24, 5.4], [34, 24, 5.8], [18, 12, 4.2]
+                ];
+                spireCoords.forEach(([sx, sz, sh]) => {
+                    const spire = new THREE.Mesh(
+                        new THREE.ConeGeometry(1.45, sh, 6),
+                        new THREE.MeshStandardMaterial({
+                            color: 0x7dd3fc,
+                            emissive: 0x0284c7,
+                            emissiveIntensity: 0.25,
+                            roughness: 0.2,
+                            metalness: 0.2
+                        })
+                    );
+                    spire.position.set(sx, sh * 0.5, sz);
+                    spire.castShadow = true;
+                    mapGroup.add(spire);
+                });
+                addBrazierOrLantern(-10, 3.0, -9, 0x7dd3fc, 0x1e3a5f);
+                addBrazierOrLantern(10, 3.0, -9, 0x7dd3fc, 0x1e3a5f);
+            } else if (mapCfg.id === 'obsidian') {
+                // Basalt volcanic pillars & glowing magma braziers
+                const pillarCoords = [
+                    [-38, -38, 5.5], [38, -38, 6.0], [-38, 38, 5.2], [38, 38, 5.6]
+                ];
+                pillarCoords.forEach(([px, pz, ph]) => {
+                    const col = new THREE.Mesh(
+                        new THREE.CylinderGeometry(1.1, 1.4, ph, 7),
+                        new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 })
+                    );
+                    col.position.set(px, ph * 0.5, pz);
+                    col.castShadow = true;
+                    mapGroup.add(col);
+                });
+                addBrazierOrLantern(-6, 1.6, -5, 0xf97316, 0x27272a);
+                addBrazierOrLantern(6, 1.6, 5, 0xf97316, 0x27272a);
+            }
+            addMapExtraLandmarks(mapCfg);
+        }
+
+        function buildMapEnvironment(mapCfg) {
+            while (mapGroup.children.length > 0) {
+                const child = mapGroup.children[0];
+                mapGroup.remove(child);
+                if (child.geometry) child.geometry.dispose();
+                if (child.material) {
+                    const materials = Array.isArray(child.material) ? child.material : [child.material];
+                    materials.forEach(material => material.dispose());
+                }
+            }
+            walkableBoxes = [];
+            solidObstacles = [];
+            hazardLiquids = [];
+
+            scene.background = new THREE.Color(mapCfg.skyColor);
+            scene.fog = new THREE.FogExp2(mapCfg.fogColor, mapCfg.fogDensity);
+            hemiLight.color.setHex(mapCfg.moonColor);
+            hemiLight.groundColor.setHex(mapCfg.floorColor);
+            dirLight.color.setHex(mapCfg.id === 'frostfang' ? 0xdbeafe : mapCfg.id === 'obsidian' ? 0xffc18a : mapCfg.id === 'silverwood' ? 0xc7f9e5 : 0xffe4e6);
+            dirLight.intensity = mapCfg.id === 'catacombs' ? 1.05 : 1.35;
+
+            const fillColor = mapCfg.id === 'frostfang' ? 0x7dd3fc : mapCfg.id === 'obsidian' ? 0xf97316 : mapCfg.id === 'silverwood' ? 0x22c55e : mapCfg.id === 'catacombs' ? 0xbe123c : 0xf43f5e;
+            const fillLight = new THREE.PointLight(fillColor, 1.35, 58, 2);
+            fillLight.position.set(0, 12, -8);
+            mapGroup.add(fillLight);
+
+            const b = mapCfg.bounds;
+            const width = b.maxX - b.minX;
+            const depth = b.maxZ - b.minZ;
+
+            const ground = new THREE.Mesh(
+                new THREE.BoxGeometry(width + 4, 1.2, depth + 4),
+                new THREE.MeshStandardMaterial({ color: mapCfg.floorColor, roughness: 0.85 })
+            );
+            ground.position.set((b.minX + b.maxX) * 0.5, -0.6, (b.minZ + b.maxZ) * 0.5);
+            ground.receiveShadow = true;
+            mapGroup.add(ground);
+
+            const grid = new THREE.GridHelper(Math.max(width, depth), Math.round(Math.max(width, depth) / 4), mapCfg.gridPrimary, mapCfg.gridSecondary);
+            grid.position.set((b.minX + b.maxX) * 0.5, 0.015, (b.minZ + b.maxZ) * 0.5);
+            grid.material.transparent = true;
+            grid.material.opacity = 0.16;
+            grid.material.depthWrite = false;
+            mapGroup.add(grid);
+
+            const moon = new THREE.Mesh(
+                new THREE.SphereGeometry(5.5 * mapCfg.moonScale, 20, 20),
+                new THREE.MeshBasicMaterial({ color: mapCfg.moonColor })
+            );
+            moon.position.set(-34, 42, -75);
+            mapGroup.add(moon);
+
+            if (mapCfg.id === 'castle') {
+                addBoxCollider(0, 2.6, -15, 16, 12, mapCfg.platformColor, true, false);
+                addBoxCollider(-22, 2.65, 2, 12, 12, mapCfg.platformColor, true, false);
+                addBoxCollider(22, 2.65, 2, 12, 12, mapCfg.platformColor, true, false);
+                addWaterHazard(0, 4, 12, 10, 0x991b1b, 'Blood Moat');
+                addBoxCollider(0, 0.45, 4, 4.4, 4.4, mapCfg.ruinColor, true, false);
+                addAncientRuinCluster(-14, -14, mapCfg.ruinColor, 0);
+                addAncientRuinCluster(15, -12, mapCfg.ruinColor, 1);
+                addAncientRuinCluster(18, 14, mapCfg.ruinColor, 2);
+            } else if (mapCfg.id === 'silverwood') {
+                addWaterHazard(0, 0, width + 4, 10, 0x0284c7, 'Moon River');
+                [-28, 0, 28].forEach(bx => {
+                    addBoxCollider(bx, 0.55, 0, 7.5, 13, mapCfg.platformColor, true, false);
+                });
+                addAncientRuinCluster(-15, -16, mapCfg.ruinColor, 0);
+                addAncientRuinCluster(16, -16, mapCfg.ruinColor, 1);
+                addAncientRuinCluster(-14, 14, mapCfg.ruinColor, 2);
+            } else if (mapCfg.id === 'catacombs') {
+                addWaterHazard(0, -4, width + 4, 24, 0xbe123c, 'Crimson Tide');
+                addBoxCollider(0, 1.8, 0, 11, 11, mapCfg.platformColor, true, false);
+                addBoxCollider(18, 1.1, -12, 10, 10, mapCfg.platformColor, true, false);
+                addBoxCollider(-14, 0.65, -4, 5, 5, mapCfg.ruinColor, true, false);
+                addBoxCollider(10, 0.85, 6, 5, 5, mapCfg.ruinColor, true, false);
+                addAncientRuinCluster(-11, -24, mapCfg.ruinColor, 0);
+                addAncientRuinCluster(11, -24, mapCfg.ruinColor, 1);
+                addAncientRuinCluster(0, 14, mapCfg.ruinColor, 2);
+            } else if (mapCfg.id === 'frostfang') {
+                addBoxCollider(0, 1.5, 10, 34, 14, mapCfg.platformColor, true, false);
+                addBoxCollider(-22, 1.5, 11, 14, 12, mapCfg.platformColor, true, false);
+                addBoxCollider(0, 3.0, -5, 28, 14, mapCfg.platformColor, true, false);
+                addBoxCollider(0, 4.4, -22, 22, 12, mapCfg.platformColor, true, false);
+                addAncientRuinCluster(-16, -12, mapCfg.ruinColor, 0);
+                addAncientRuinCluster(16, -12, mapCfg.ruinColor, 1);
+                addAncientRuinCluster(16, 16, mapCfg.ruinColor, 2);
+            } else if (mapCfg.id === 'obsidian') {
+                addWaterHazard(0, 0, width + 4, depth + 4, 0xea580c, 'Molten Magma');
+                addBoxCollider(0, 1.6, 0, 15, 15, mapCfg.platformColor, true, false);
+                addBoxCollider(0, 0.5, 18, 8, 26, mapCfg.platformColor, true, false);
+                addBoxCollider(0, 0.5, -18, 8, 26, mapCfg.platformColor, true, false);
+                addBoxCollider(-22, 0.5, 0, 26, 8, mapCfg.platformColor, true, false);
+                addBoxCollider(24, 0.5, 0, 26, 8, mapCfg.platformColor, true, false);
+                addAncientRuinCluster(-16, -16, mapCfg.ruinColor, 1);
+                addAncientRuinCluster(16, 16, mapCfg.ruinColor, 2);
+            }
+
+            addMapDetailProps(mapCfg);
+
+            state.flags = mapCfg.flags.map(fCfg => {
+                const fGroup = new THREE.Group();
+                fGroup.position.set(fCfg.x, fCfg.y, fCfg.z);
+
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(4.4, 5.2, 32),
+                    new THREE.MeshBasicMaterial({ color: fCfg.ringColor, side: THREE.DoubleSide })
+                );
+                ring.rotation.x = -Math.PI * 0.5;
+                ring.position.y = 0.05;
+                fGroup.add(ring);
+
+                const pole = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.12, 0.14, 4.4, 10),
+                    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 })
+                );
+                pole.position.y = 2.2;
+                pole.castShadow = true;
+                fGroup.add(pole);
+
+                const cloth = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.7, 1.0, 0.12),
+                    new THREE.MeshStandardMaterial({ color: fCfg.ringColor, emissive: fCfg.ringColor, emissiveIntensity: 0.3 })
+                );
+                cloth.position.set(0.9, 1.4, 0);
+                fGroup.add(cloth);
+
+                mapGroup.add(fGroup);
+                return {
+                    ...fCfg,
+                    progress: 0,
+                    owner: 'neutral',
+                    clothMesh: cloth,
+                    ringMesh: ring
+                };
+            });
+        }
+
+        function createSimulatorPads(mapCfg) {
+            simulatorPads.forEach(p => scene.remove(p.mesh));
+            simulatorPads = [];
+
+            const fac = FACTIONS[state.faction];
+            const equippedIndices = state.loadouts[state.faction] || [0, 1, 2];
+            const bx = mapCfg.baseAnchor.x;
+            const bz = mapCfg.baseAnchor.z;
+
+            const padSpecs = [
+                { x: bx - 8, z: bz + 4, color: 0xef4444, action: () => buyUnit(0), getLabel: () => `${fac.units[equippedIndices[0]].short} (${fac.currencyIcon}${fac.units[equippedIndices[0]].cost})` },
+                { x: bx - 4, z: bz + 7, color: 0x8b5cf6, action: () => buyUnit(1), getLabel: () => `${fac.units[equippedIndices[1]].short} (${fac.currencyIcon}${fac.units[equippedIndices[1]].cost})` },
+                { x: bx, z: bz + 8, color: 0xec4899, action: () => buyUnit(2), getLabel: () => `${fac.units[equippedIndices[2]].short} (${fac.currencyIcon}${fac.units[equippedIndices[2]].cost})` },
+                { x: bx + 4, z: bz + 7, color: 0xf59e0b, action: () => mergeUnits(), getLabel: () => `⭐ Merge 3x` },
+                { x: bx + 8, z: bz + 4, color: 0x06b6d4, action: () => upgradeCap(), getLabel: () => `👥 Cap +2 (${fac.currencyIcon}${state.capUpgradeCost})` }
+            ];
+
+            padSpecs.forEach(spec => {
+                const pad = new THREE.Mesh(
+                    new THREE.CylinderGeometry(2.1, 2.35, 0.25, 24),
+                    new THREE.MeshStandardMaterial({
+                        color: spec.color,
+                        emissive: spec.color,
+                        emissiveIntensity: 0.35,
+                        roughness: 0.35
+                    })
+                );
+                const sy = getSupportHeightAt(spec.x, spec.z, 999);
+                pad.position.set(spec.x, sy + 0.12, spec.z);
+                pad.receiveShadow = true;
+                scene.add(pad);
+
+                simulatorPads.push({
+                    x: spec.x,
+                    y: sy + 0.25,
+                    z: spec.z,
+                    radius: 2.3,
+                    mesh: pad,
+                    cooldown: 0,
+                    action: spec.action,
+                    getLabel: spec.getLabel
+                });
+            });
+        }
+
+        function getSupportHeightAt(x, z, currentY = 999) {
+            let bestY = 0;
+            for (let i = 0; i < walkableBoxes.length; i++) {
+                const b = walkableBoxes[i];
+                if (x >= b.minX - 0.35 && x <= b.maxX + 0.35 && z >= b.minZ - 0.35 && z <= b.maxZ + 0.35) {
+                    if (b.topY <= currentY + 0.65 && b.topY > bestY) {
+                        bestY = b.topY;
+                    }
+                }
+            }
+            return bestY;
+        }
+
+        function resolveHorizontalCollisions(entity, radius = 0.65) {
+            const mp = MAPS.find(m => m.id === state.mapId) || MAPS[0];
+            entity.x = Math.max(mp.bounds.minX + radius, Math.min(mp.bounds.maxX - radius, entity.x));
+            entity.z = Math.max(mp.bounds.minZ + radius, Math.min(mp.bounds.maxZ - radius, entity.z));
+
+            let hitWall = false;
+            for (let i = 0; i < solidObstacles.length; i++) {
+                const obs = solidObstacles[i];
+                if (entity.y >= obs.topY - 0.15) continue;
+                const closestX = Math.max(obs.minX, Math.min(entity.x, obs.maxX));
+                const closestZ = Math.max(obs.minZ, Math.min(entity.z, obs.maxZ));
+                const dx = entity.x - closestX;
+                const dz = entity.z - closestZ;
+                const distSq = dx * dx + dz * dz;
+                if (distSq < radius * radius) {
+                    hitWall = true;
+                    const dist = Math.sqrt(distSq) || 0.001;
+                    const overlap = radius - dist;
+                    entity.x += (dx / dist) * overlap;
+                    entity.z += (dz / dist) * overlap;
+                }
+            }
+            return hitWall;
+        }
+
+        function updateAutonomousUnitPhysicsAndNav(unit, moveX, moveZ, speed, dt) {
+            unit.navTimer = (unit.navTimer || 0) - dt;
+            if (!unit.strafeSign) unit.strafeSign = Math.random() < 0.5 ? 1 : -1;
+
+            let dirX = moveX;
+            let dirZ = moveZ;
+            const len = Math.hypot(dirX, dirZ);
+            if (len > 0.001) {
+                dirX /= len;
+                dirZ /= len;
+            }
+
+            const prevX = unit.x;
+            const prevZ = unit.z;
+
+            if (len > 0.01) {
+                const probeDist = 1.45;
+                const probeX = unit.x + dirX * probeDist;
+                const probeZ = unit.z + dirZ * probeDist;
+                const targetFloor = getSupportHeightAt(probeX, probeZ, unit.y + 1.8);
+                const overWater = hazardLiquids.some(hz => probeX >= hz.minX && probeX <= hz.maxX && probeZ >= hz.minZ && probeZ <= hz.maxZ);
+
+                if (!unit.isAirborne && (targetFloor > unit.y + 0.35 || overWater)) {
+                    unit.vy = 13.6;
+                    unit.isAirborne = true;
+                }
+
+                if (unit.stuckTimer > 0.45) {
+                    const perpX = -dirZ * unit.strafeSign * 0.75;
+                    const perpZ = dirX * unit.strafeSign * 0.75;
+                    dirX += perpX;
+                    dirZ += perpZ;
+                    const nLen = Math.hypot(dirX, dirZ) || 1;
+                    dirX /= nLen;
+                    dirZ /= nLen;
+                    if (!unit.isAirborne && unit.stuckTimer > 0.9) {
+                        unit.vy = 13.2;
+                        unit.isAirborne = true;
+                        unit.strafeSign *= -1;
+                        unit.stuckTimer = 0.25;
+                    }
+                }
+
+                unit.x += dirX * speed * dt;
+                unit.z += dirZ * speed * dt;
+                unit.rig.root.rotation.y = Math.atan2(-dirX, -dirZ);
+            }
+
+            const hitWall = resolveHorizontalCollisions(unit, unit.isBoss ? 1.15 : 0.68);
+            const movedDist = Math.hypot(unit.x - prevX, unit.z - prevZ);
+            if (len > 0.1 && (hitWall || movedDist < speed * dt * 0.22)) {
+                unit.stuckTimer = (unit.stuckTimer || 0) + dt;
+            } else {
+                unit.stuckTimer = Math.max(0, (unit.stuckTimer || 0) - dt * 2.0);
+            }
+
+            unit.vy -= 30.0 * dt;
+            unit.y += unit.vy * dt;
+            const supportY = getSupportHeightAt(unit.x, unit.z, unit.y + 0.5);
+            if (unit.y <= supportY && unit.vy <= 0) {
+                unit.y = supportY;
+                unit.vy = 0;
+                unit.isAirborne = false;
+            } else {
+                unit.isAirborne = true;
+            }
+
+            unit.rig.root.position.set(unit.x, unit.y, unit.z);
+            animateAvatarRig(unit.rig, len > 0.05, unit.isAirborne, performance.now() * 0.009 + (unit.animSeed || 0));
+        }
+
+        function animateAvatarRig(rig, moving, airborne, phase) {
+            if (!rig) return;
+            if (airborne) {
+                rig.leftArm.rotation.x = -2.35;
+                rig.rightArm.rotation.x = -2.35;
+                rig.leftLeg.rotation.x = 0.45;
+                rig.rightLeg.rotation.x = -0.35;
+                return;
+            }
+            if (moving) {
+                const swing = Math.sin(phase) * 0.72;
+                rig.leftLeg.rotation.x = swing;
+                rig.rightLeg.rotation.x = -swing;
+                rig.leftArm.rotation.x = -swing * 0.85;
+                rig.rightArm.rotation.x = swing * 0.85;
+            } else {
+                rig.leftLeg.rotation.x *= 0.8;
+                rig.rightLeg.rotation.x *= 0.8;
+                rig.leftArm.rotation.x = Math.sin(phase * 0.35) * 0.08;
+                rig.rightArm.rotation.x = -Math.sin(phase * 0.35) * 0.08;
+            }
+        }
+
+        function hasWarFlagBuff() {
+            return state.flags.some(f => f.type === 'WAR' && f.owner === 'player');
+        }
+
+        function hasVitalityFlagBuff() {
+            return state.flags.some(f => f.type === 'VITALITY' && f.owner === 'player');
+        }
+
+        function updateBattleFlag(dt) {
+            const bannerEl = document.getElementById('flagCaptureBanner');
+            const titleEl = document.getElementById('flagCaptureTitle');
+            const barEl = document.getElementById('flagCaptureBar');
+            let activeCapturingFlag = null;
+
+            state.flags.forEach(fl => {
+                const dist = Math.hypot(player.x - fl.x, player.z - fl.z);
+                const playerInside = dist <= 5.4 && Math.abs(player.y - fl.y) <= 3.0;
+                const hasEnemies = enemies.length > 0;
+
+                if (playerInside) {
+                    activeCapturingFlag = fl;
+                    if (!hasEnemies) {
+                        if (titleEl) titleEl.textContent = `🔒 ${fl.shortTag} LOCKED — NO ENEMIES ON FIELD!`;
+                        if (barEl) barEl.style.width = `${Math.round(fl.progress)}%`;
+                    } else if (fl.owner === 'player') {
+                        fl.progress = 100;
+                        if (titleEl) titleEl.textContent = `✅ ${fl.shortTag} CAPTURED (${fl.buffLabel})`;
+                        if (barEl) barEl.style.width = `100%`;
+                    } else {
+                        fl.progress = Math.min(100, fl.progress + 34 * dt);
+                        if (titleEl) titleEl.textContent = `🚩 CAPTURING ${fl.shortTag} (${Math.round(fl.progress)}%)`;
+                        if (barEl) barEl.style.width = `${Math.round(fl.progress)}%`;
+                        if (fl.progress >= 100 && fl.owner !== 'player') {
+                            fl.owner = 'player';
+                            sfx.playFlagCapture();
+                            showToast(`🚩 ${fl.shortTag} Captured! ${fl.buffLabel}`);
+                            spawnBurst(fl.x, fl.y + 1.5, fl.z, fl.ringColor, 18);
+                        }
+                    }
+                }
+
+                const liftRatio = fl.progress / 100;
+                fl.clothMesh.position.y = 1.4 + liftRatio * 2.2;
+                fl.clothMesh.rotation.y = Math.sin(performance.now() * 0.004 + fl.x) * 0.18;
+            });
+
+            if (bannerEl) {
+                if (activeCapturingFlag) bannerEl.classList.remove('hidden');
+                else bannerEl.classList.add('hidden');
+            }
+        }
+
+        function resetFlagsForNewWave(announceMsg = null) {
+            state.flags.forEach(fl => {
+                fl.progress = 0;
+                fl.owner = 'neutral';
+                if (fl.clothMesh) fl.clothMesh.position.y = 1.4;
+                spawnBurst(fl.x, fl.y + 1.2, fl.z, fl.ringColor, 10);
+            });
+            if (announceMsg) {
+                showToast(announceMsg, 3000);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 5. WAVES, COMBAT, POTION, COMMANDER ABILITY & WORLD OVERLAYS
+         * ============================================================================
+         */
+        function getWaveArchetype(wave) {
+            if (wave % 5 === 0) return 'BOSS';
+            if (wave % 2 === 0) return 'RUSH';
+            if (wave % 3 === 0) return 'CASTER_BRUTE';
+            return 'STANDARD';
+        }
+
+        function spawnEnemy(wave, forceBoss = false) {
+            const mp = MAPS.find(m => m.id === state.mapId) || MAPS[0];
+            const sp = mp.enemySpawns[Math.floor(Math.random() * mp.enemySpawns.length)];
+            const ex = sp.x + (Math.random() - 0.5) * sp.spreadX;
+            const ez = sp.z + (Math.random() - 0.5) * 6;
+            const ey = getSupportHeightAt(ex, ez, 999);
+
+            const arch = getWaveArchetype(wave);
+            const scaleMult = 1 + (wave - 1) * 0.24;
+            const enemyIsVampire = state.faction === 'werewolf';
+
+            let role = 'grunt';
+            let maxHp = Math.round(95 * scaleMult);
+            let dmg = Math.round(16 * scaleMult);
+            let speed = Math.min(8.2, 5.1 + wave * 0.15);
+            let range = 2.3;
+            let cooldown = 1.05;
+            let avatarScale = 0.95;
+            let essenceReward = Math.round((18 + wave * 4.5));
+            let isBoss = false;
+            let gear = 'none';
+
+            if (forceBoss) {
+                role = 'boss';
+                isBoss = true;
+                maxHp = Math.round(1920 * scaleMult);
+                dmg = Math.round(120 * scaleMult);
+                speed = Math.min(7.2, 4.6 + wave * 0.12);
+                range = 3.2;
+                cooldown = 1.0;
+                avatarScale = 1.95;
+                essenceReward = Math.round(210 + wave * 37.5);
+                gear = 'crown_halberd';
+            } else if (arch === 'RUSH') {
+                role = 'runner';
+                maxHp = Math.round(68 * scaleMult);
+                dmg = Math.round(13 * scaleMult);
+                speed = Math.min(9.5, 6.9 + wave * 0.18);
+                cooldown = 0.8;
+                avatarScale = 0.85;
+                essenceReward = Math.round(15 + wave * 3.0);
+                gear = 'twinblades';
+            } else if (arch === 'CASTER_BRUTE' && Math.random() < 0.45) {
+                role = 'caster';
+                maxHp = Math.round(85 * scaleMult);
+                dmg = Math.round(22 * scaleMult);
+                speed = 4.9;
+                range = 11.5;
+                cooldown = 1.5;
+                avatarScale = 0.98;
+                essenceReward = Math.round(24 + wave * 6.0);
+                gear = 'scythe';
+            } else if (arch === 'CASTER_BRUTE') {
+                role = 'brute';
+                maxHp = Math.round(170 * scaleMult);
+                dmg = Math.round(25 * scaleMult);
+                speed = 4.5;
+                range = 2.5;
+                cooldown = 1.2;
+                avatarScale = 1.15;
+                essenceReward = Math.round(27 + wave * 6.0);
+                gear = 'wings';
+            }
+
+            const rig = createRobloxAvatar({
+                scale: avatarScale,
+                shirtColor: isBoss ? 0x7f1d1d : (enemyIsVampire ? 0x991b1b : 0x1e3a8a),
+                pantsColor: 0x0f172a,
+                skinColor: enemyIsVampire ? 0xe2c2c6 : 0x64748b,
+                accentColor: isBoss ? 0xfacc15 : (enemyIsVampire ? 0xf43f5e : 0x38bdf8),
+                isBoss,
+                gear
+            });
+            rig.root.position.set(ex, ey, ez);
+
+            enemies.push({
+                id: Math.random().toString(36).slice(2),
+                x: ex,
+                y: ey,
+                z: ez,
+                vx: 0,
+                vy: 0,
+                vz: 0,
+                hp: maxHp,
+                maxHp,
+                dmg,
+                speed,
+                range,
+                cooldown,
+                atkTimer: 0.4 + Math.random() * 0.5,
+                role,
+                isBoss,
+                essenceReward,
+                isAirborne: false,
+                stuckTimer: 0,
+                strafeSign: Math.random() < 0.5 ? 1 : -1,
+                animSeed: Math.random() * 20,
+                rig
+            });
+        }
+
+        function damageEntity(target, amount, isEnemyTarget, attacker = null) {
+            if (!target || target.hp <= 0) return;
+            target.hp -= amount;
+            addFloatingText(target.x, target.y + 2.8, target.z, `-${Math.round(amount)}`, isEnemyTarget ? '#fde047' : '#fb7185');
+
+            if (target.hp <= 0) {
+                target.hp = 0;
+                scene.remove(target.rig.root);
+                spawnBurst(target.x, target.y + 1.2, target.z, isEnemyTarget ? 0xfacc15 : 0xef4444, target.isBoss ? 28 : 12);
+
+                if (isEnemyTarget) {
+                    const idx = enemies.indexOf(target);
+                    if (idx !== -1) enemies.splice(idx, 1);
+
+                    const fac = FACTIONS[state.faction];
+                    const essenceGain = target.essenceReward || 18;
+                    state.currency += essenceGain;
+                    sfx.playCoin();
+                    addFloatingText(target.x, target.y + 3.4, target.z, `+${essenceGain} ${fac.currencyIcon}`, '#4ade80');
+
+                    if (target.isBoss) {
+                        state.bloodShards += 2;
+                        for (let s = 0; s < 2; s++) {
+                            shardDrops.push({
+                                x: target.x + (s === 0 ? -1.1 : 1.1),
+                                y: target.y + 1.4,
+                                z: target.z + (s === 0 ? -0.6 : 0.6),
+                                vy: 6.5,
+                                mesh: createShardMesh()
+                            });
+                        }
+                        showToast('💎 BOSS SLAIN! +2 Blood Shards & Flags Reset!', 3000);
+                        resetFlagsForNewWave('🚩 BOSS DEFEATED — BATTLE FLAGS RESET TO NEUTRAL!');
+                    }
+
+                    state.enemiesRemainingInWave = Math.max(0, state.enemiesRemainingInWave - 1);
+                    if (state.enemiesRemainingInWave === 0 && enemies.length === 0) {
+                        const clearBonus = 25 + state.wave * 10;
+                        state.currency += clearBonus;
+                        player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.15));
+                        allies.forEach(a => {
+                            a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * 0.15));
+                        });
+                        showToast(`🎉 Wave ${state.wave} Cleared! +${clearBonus} ${fac.currencyIcon} & +15% Heal`);
+
+                        state.wave += 1;
+                        const nextArch = getWaveArchetype(state.wave);
+                        const count = state.wave === 1 ? 5 : (nextArch === 'RUSH' ? 6 + state.wave * 3 : 4 + state.wave * 2);
+                        state.enemiesToSpawn = count;
+                        state.enemiesRemainingInWave = count;
+                        state.spawnTimer = 1.2;
+                        saveProgression();
+                    }
+                } else {
+                    const aIdx = allies.indexOf(target);
+                    if (aIdx !== -1) allies.splice(aIdx, 1);
+
+                    if (target === player) {
+                        document.getElementById('deathSummaryText').textContent = `You fell on Wave ${state.wave} with ${state.bloodShards} 💎 Blood Shards saved.`;
+                        document.getElementById('deathModal').classList.remove('hidden');
+                        clearSavedBattleOnly();
+                    }
+                }
+            }
+        }
+
+        function createShardMesh() {
+            const m = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.65, 0),
+                new THREE.MeshStandardMaterial({
+                    color: 0xf43f5e,
+                    emissive: 0xe11d48,
+                    emissiveIntensity: 0.65,
+                    metalness: 0.3,
+                    roughness: 0.15
+                })
+            );
+            scene.add(m);
+            return m;
+        }
+
+        function spawnProjectile(x, y, z, tx, ty, tz, dmg, color, fromPlayerSide) {
+            const dx = tx - x;
+            const dy = ty - y;
+            const dz = tz - z;
+            const dist = Math.hypot(dx, dy, dz) || 1;
+            const speed = 22;
+
+            const mesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.32, 10, 10),
+                new THREE.MeshBasicMaterial({ color })
+            );
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+
+            projectiles.push({
+                x, y, z,
+                vx: (dx / dist) * speed,
+                vy: (dy / dist) * speed,
+                vz: (dz / dist) * speed,
+                dmg,
+                fromPlayerSide,
+                life: 1.8,
+                mesh
+            });
+        }
+
+        function spawnBurst(x, y, z, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const m = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.28, 0.28, 0.28),
+                    new THREE.MeshBasicMaterial({ color })
+                );
+                m.position.set(x, y, z);
+                scene.add(m);
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 2.5 + Math.random() * 6.5;
+                particles.push({
+                    x, y, z,
+                    vx: Math.cos(angle) * spd,
+                    vy: 3.5 + Math.random() * 5.5,
+                    vz: Math.sin(angle) * spd,
+                    life: 0.45 + Math.random() * 0.25,
+                    mesh: m
+                });
+            }
+        }
+
+        function addFloatingText(x, y, z, text, color = '#ffffff') {
+            floatingTexts.push({
+                x, y, z,
+                vy: 2.2,
+                text,
+                color,
+                life: 0.9,
+                maxLife: 0.9
+            });
+        }
+
+        function projectToScreen(x, y, z) {
+            const v = new THREE.Vector3(x, y, z);
+            v.project(camera);
+            if (v.z > 1) return null;
+            return {
+                x: (v.x * 0.5 + 0.5) * window.innerWidth,
+                y: (-v.y * 0.5 + 0.5) * window.innerHeight
+            };
+        }
+
+        function updateWorldOverlays() {
+            const container = document.getElementById('worldOverlays');
+            if (!container) return;
+            container.innerHTML = '';
+            if (!state.started || !player) return;
+
+            simulatorPads.forEach(pad => {
+                const p = projectToScreen(pad.x, pad.y + 1.35, pad.z);
+                if (!p) return;
+                const el = document.createElement('div');
+                el.className = 'pad-label text-[11px] font-extrabold text-white bg-black/65 px-2 py-0.5 rounded-full border border-white/20';
+                el.style.left = `${p.x}px`;
+                el.style.top = `${p.y}px`;
+                el.textContent = pad.getLabel();
+                container.appendChild(el);
+            });
+
+            state.flags.forEach(fl => {
+                const p = projectToScreen(fl.x, fl.y + 4.8, fl.z);
+                if (!p) return;
+                const el = document.createElement('div');
+                el.className = 'pad-label text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border shadow';
+                el.style.left = `${p.x}px`;
+                el.style.top = `${p.y}px`;
+                const lockNote = enemies.length === 0 ? ' • 🔒 No Enemies' : '';
+                el.style.background = fl.owner === 'player' ? 'rgba(16, 185, 129, 0.85)' : 'rgba(15, 23, 42, 0.82)';
+                el.style.borderColor = fl.owner === 'player' ? '#6ee7b7' : 'rgba(255,255,255,0.25)';
+                el.style.color = '#ffffff';
+                el.textContent = `${fl.shortTag} (${Math.round(fl.progress)}%)${lockNote}`;
+                container.appendChild(el);
+            });
+
+            enemies.forEach(en => {
+                const p = projectToScreen(en.x, en.y + (en.isBoss ? 5.8 : 3.4), en.z);
+                if (!p) return;
+                const pct = Math.max(0, Math.min(100, (en.hp / en.maxHp) * 100));
+                const wrap = document.createElement('div');
+                wrap.style.position = 'absolute';
+                wrap.style.left = `${p.x}px`;
+                wrap.style.top = `${p.y}px`;
+                wrap.style.transform = 'translate(-50%, -50%)';
+                wrap.style.pointerEvents = 'none';
+                wrap.innerHTML = `
+                    <div class="w-12 h-1.5 bg-black/75 rounded-full overflow-hidden border border-white/20">
+                        <div style="width:${pct}%" class="h-full ${en.isBoss ? 'bg-amber-400' : 'bg-rose-500'}"></div>
+                    </div>
+                `;
+                container.appendChild(wrap);
+            });
+
+            floatingTexts.forEach(ft => {
+                const p = projectToScreen(ft.x, ft.y, ft.z);
+                if (!p) return;
+                const el = document.createElement('div');
+                el.className = 'float-dmg text-xs sm:text-sm';
+                el.style.left = `${p.x}px`;
+                el.style.top = `${p.y}px`;
+                el.style.color = ft.color;
+                el.style.opacity = String(Math.max(0, ft.life / ft.maxLife));
+                el.textContent = ft.text;
+                container.appendChild(el);
+            });
+        }
+
+        function updateHUD() {
+            if (!state.started || !player) return;
+            const fac = FACTIONS[state.faction];
+            const mp = MAPS.find(m => m.id === state.mapId) || MAPS[0];
+            const equipped = state.loadouts[state.faction] || [0, 1, 2];
+
+            document.getElementById('factionAvatarIcon').textContent = fac.icon;
+            document.getElementById('commanderTitle').textContent = fac.commanderTitle;
+            document.getElementById('hudMapBadge').textContent = `${mp.icon} ${mp.shortName}`;
+
+            const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
+            document.getElementById('hpBar').style.width = `${hpPct}%`;
+            document.getElementById('hpText').textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
+
+            document.getElementById('currencyIcon').textContent = fac.currencyIcon;
+            document.getElementById('currencyText').textContent = state.currency;
+            document.getElementById('hudShardText').textContent = state.bloodShards;
+            document.getElementById('armyCountText').textContent = `${allies.length}/${state.maxArmy}`;
+
+            const capturedCount = state.flags.filter(f => f.owner === 'player').length;
+            document.getElementById('hudFlagStatus').textContent = `🚩 ${capturedCount}/2 Flags`;
+            const buffPill = document.getElementById('bannerBuffPill');
+            if (capturedCount === 2) buffPill.classList.remove('hidden');
+            else buffPill.classList.add('hidden');
+
+            document.getElementById('waveText').textContent = `WAVE ${state.wave}`;
+            const isBossWave = state.wave % 5 === 0;
+            const bossBadge = document.getElementById('bossBadge');
+            if (isBossWave) bossBadge.classList.remove('hidden');
+            else bossBadge.classList.add('hidden');
+
+            const totalWave = Math.max(1, state.enemiesToSpawn);
+            const wavePct = Math.max(0, Math.min(100, (state.enemiesRemainingInWave / totalWave) * 100));
+            document.getElementById('waveProgressBar').style.width = `${wavePct}%`;
+            document.getElementById('waveEnemyText').textContent = `Enemies Left: ${state.enemiesRemainingInWave + enemies.length}`;
+
+            for (let s = 0; s < 3; s++) {
+                const u = fac.units[equipped[s]] || fac.units[0];
+                document.getElementById(`btnT${s + 1}Name`).textContent = `+ ${u.short}`;
+                document.getElementById(`btnT${s + 1}Cost`).textContent = `${fac.currencyIcon} ${u.cost}`;
+            }
+            document.getElementById('btnCapCost').textContent = `${fac.currencyIcon} ${state.capUpgradeCost}`;
+
+            const starCounts = {};
+            allies.forEach(a => {
+                const key = `${a.unitIndex}_${a.star}`;
+                starCounts[key] = (starCounts[key] || 0) + 1;
+            });
+            const hasMergeable = Object.values(starCounts).some(c => c >= 3);
+            document.getElementById('btnMergeStatus').textContent = hasMergeable ? 'READY!' : 'Need 3';
+
+            const potionEl = document.getElementById('touchPotionCharges');
+            if (potionEl) {
+                potionEl.textContent = state.potionCharges > 0 ? `${state.potionCharges}` : `${Math.ceil(state.potionRechargeTimer)}s`;
+            }
+            const abLabel = document.getElementById('touchAbilityLabel');
+            if (abLabel) {
+                abLabel.textContent = state.abilityCooldown > 0 ? `${Math.ceil(state.abilityCooldown)}s` : fac.abilityShort;
+            }
+        }
+
+        function setStance(newStance) {
+            state.stance = newStance;
+            ['FOLLOW', 'CHARGE', 'HOLD'].forEach(st => {
+                const btn = document.getElementById(`btnStance${st.charAt(0) + st.slice(1).toLowerCase()}`);
+                if (!btn) return;
+                if (st === newStance) {
+                    btn.className = 'px-2 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500 text-slate-950 cursor-pointer';
+                } else {
+                    btn.className = 'px-2 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer';
+                }
+            });
+            showToast(`⚔️ Squad Stance: ${newStance}`);
+            saveProgression();
+        }
+
+        function useHealingPotion() {
+            if (!state.started || !player || player.hp <= 0) return;
+            if (state.potionCharges <= 0) {
+                showToast(`🧪 Potion recharging (${Math.ceil(state.potionRechargeTimer)}s)`);
+                return;
+            }
+            state.potionCharges -= 1;
+            const healAmt = Math.round(player.maxHp * 0.45);
+            player.hp = Math.min(player.maxHp, player.hp + healAmt);
+            sfx.playUpgrade();
+            spawnBurst(player.x, player.y + 1.4, player.z, 0x4ade80, 14);
+            addFloatingText(player.x, player.y + 3.2, player.z, `+${healAmt} HP`, '#4ade80');
+            updateHUD();
+        }
+
+        function triggerCommanderAbility() {
+            if (!state.started || !player || player.hp <= 0) return;
+            if (state.abilityCooldown > 0) {
+                showToast(`✨ Skill ready in ${state.abilityCooldown.toFixed(1)}s`);
+                return;
+            }
+            const fac = FACTIONS[state.faction];
+            state.abilityCooldown = state.abilityMaxCooldown;
+            sfx.playAbility();
+
+            const radius = 9.5;
+            const dmg = 65 + state.powerLevel * 18;
+            spawnBurst(player.x, player.y + 1.2, player.z, fac.primaryColor, 22);
+            addFloatingText(player.x, player.y + 3.5, player.z, `✨ ${fac.abilityName}!`, '#facc15');
+
+            if (state.faction === 'vampire') {
+                let healed = 0;
+                enemies.slice().forEach(en => {
+                    const d = Math.hypot(en.x - player.x, en.z - player.z);
+                    if (d <= radius) {
+                        damageEntity(en, dmg, true, player);
+                        healed += 14;
+                    }
+                });
+                if (healed > 0) {
+                    player.hp = Math.min(player.maxHp, player.hp + healed);
+                    addFloatingText(player.x, player.y + 4.2, player.z, `+${healed} Lifesteal`, '#fb7185');
+                }
+            } else {
+                enemies.slice().forEach(en => {
+                    const dx = en.x - player.x;
+                    const dz = en.z - player.z;
+                    const d = Math.hypot(dx, dz) || 0.001;
+                    if (d <= radius) {
+                        en.x += (dx / d) * 4.5;
+                        en.z += (dz / d) * 4.5;
+                        en.atkTimer = 1.2;
+                        damageEntity(en, dmg, true, player);
+                    }
+                });
+            }
+            updateHUD();
+        }
+
+        function triggerPlayerJump() {
+            if (!state.started || !player || player.hp <= 0) return;
+            if (!player.isAirborne) {
+                player.vy = 14.2;
+                player.isAirborne = true;
+                sfx.playJump();
+            }
+        }
+
+        function cycleZoom() {
+            state.zoomIndex = (state.zoomIndex + 1) % ZOOM_PRESETS.length;
+            showToast(`🎥 Camera Zoom: ${ZOOM_PRESETS[state.zoomIndex]}m`);
+        }
+
+        function toggleMute() {
+            sfx.muted = !sfx.muted;
+            const btn = document.getElementById('btnToggleMute');
+            if (btn) btn.textContent = sfx.muted ? '🔇' : '🔊';
+            showToast(sfx.muted ? '🔇 Audio Muted' : '🔊 Audio Enabled');
+        }
+
+        function resetJoystick() {
+            joystickState.active = false;
+            joystickState.pointerId = null;
+            joystickState.dx = 0;
+            joystickState.dy = 0;
+            const knob = document.getElementById('joystickKnob');
+            if (knob) knob.style.transform = 'translate(-50%, -50%)';
+        }
+
+        /**
+         * ============================================================================
+         * 6. BATTLE LAUNCH, RECRUITING, MERGING & MAIN SIMULATION LOOP
+         * ============================================================================
+         */
+        function launchBattle(factionKey, mapId, savedRun = null) {
+            setBackToWebsiteVisibility(false);
+            sfx.init();
+            const fac = FACTIONS[factionKey] || FACTIONS.vampire;
+            const mp = MAPS.find(m => m.id === mapId) || MAPS[0];
+
+            state.faction = fac.id;
+            state.mapId = mp.id;
+            state.started = true;
+
+            state.currency = savedRun ? savedRun.currency : 60;
+            state.maxArmy = savedRun ? savedRun.maxArmy : 6;
+            state.capUpgradeCost = savedRun ? savedRun.capUpgradeCost : 50;
+            state.powerLevel = savedRun ? savedRun.powerLevel : 1;
+            state.powerUpgradeCost = savedRun ? savedRun.powerUpgradeCost : 75;
+            state.stance = savedRun ? (savedRun.stance || 'FOLLOW') : 'FOLLOW';
+            state.wave = savedRun ? savedRun.wave : 1;
+
+            const arch = getWaveArchetype(state.wave);
+            const waveCount = state.wave === 1 ? 5 : (arch === 'RUSH' ? 6 + state.wave * 3 : 4 + state.wave * 2);
+            state.enemiesToSpawn = waveCount;
+            state.enemiesRemainingInWave = waveCount;
+            state.spawnTimer = 0.6;
+            state.potionCharges = state.potionMaxCharges;
+            state.potionRechargeTimer = 0;
+            state.abilityCooldown = 0;
+
+            allies.forEach(a => scene.remove(a.rig.root));
+            enemies.forEach(e => scene.remove(e.rig.root));
+            projectiles.forEach(p => scene.remove(p.mesh));
+            drops.forEach(d => scene.remove(d.mesh));
+            shardDrops.forEach(s => scene.remove(s.mesh));
+            particles.forEach(pt => scene.remove(pt.mesh));
+            allies = [];
+            enemies = [];
+            projectiles = [];
+            drops = [];
+            shardDrops = [];
+            particles = [];
+            floatingTexts = [];
+
+            if (player && player.rig) scene.remove(player.rig.root);
+
+            buildMapEnvironment(mp);
+            createSimulatorPads(mp);
+
+            const px = mp.playerSpawn.x;
+            const pz = mp.playerSpawn.z;
+            const py = getSupportHeightAt(px, pz, 999);
+            const pRig = createRobloxAvatar({
+                scale: 1.05,
+                shirtColor: fac.primaryColor,
+                pantsColor: fac.secondaryColor,
+                skinColor: fac.skinColor,
+                accentColor: fac.accentColor,
+                gear: 'crown_halberd'
+            });
+            pRig.root.position.set(px, py, pz);
+
+            const maxHp = 250 + (state.powerLevel - 1) * 45;
+            player = {
+                x: px,
+                y: py,
+                z: pz,
+                vx: 0,
+                vy: 0,
+                vz: 0,
+                hp: savedRun ? Math.min(maxHp, savedRun.playerHp || maxHp) : maxHp,
+                maxHp,
+                dmg: 28 + (state.powerLevel - 1) * 8,
+                speed: 8.4,
+                atkTimer: 0,
+                isAirborne: false,
+                regenAccum: 0,
+                hazardTimer: 0,
+                animSeed: 0,
+                rig: pRig
+            };
+
+            if (savedRun && Array.isArray(savedRun.allies)) {
+                savedRun.allies.forEach(item => {
+                    spawnAllyUnit(item.unitIndex, item.star || 1, true);
+                });
+            }
+
+            document.getElementById('factionSelectModal').classList.add('hidden');
+            document.getElementById('loadoutSelectModal').classList.add('hidden');
+            document.getElementById('mapSelectModal').classList.add('hidden');
+            document.getElementById('deathModal').classList.add('hidden');
+            document.getElementById('hudContainer').classList.remove('hidden');
+            document.getElementById('bottomBar').classList.remove('hidden');
+            document.getElementById('touchControlsLayer').classList.remove('hidden');
+
+            setStance(state.stance);
+            updateHUD();
+            saveProgression();
+            refreshResumeBanner();
+            showToast(`⚔️ Deployed to ${mp.icon} ${mp.name}!`, 2400);
+        }
+
+        function spawnAllyUnit(unitIndex, star = 1, freeSpawn = false) {
+            if (!state.started || !player || player.hp <= 0) return false;
+            const fac = FACTIONS[state.faction];
+            const u = fac.units[unitIndex] || fac.units[0];
+
+            if (!freeSpawn) {
+                if (allies.length >= state.maxArmy) {
+                    showToast(`👥 Army Cap reached (${state.maxArmy})! Tap Cap +2.`);
+                    return false;
+                }
+                if (state.currency < u.cost) {
+                    showToast(`Need ${u.cost} ${fac.currencyIcon} to summon ${u.name}!`);
+                    return false;
+                }
+                state.currency -= u.cost;
+                sfx.playRecruit();
+            }
+
+            const starMult = star === 3 ? 3.2 : (star === 2 ? 1.85 : 1.0);
+            const sx = player.x + (Math.random() - 0.5) * 3.5;
+            const sz = player.z + 1.5 + (Math.random() - 0.5) * 3.5;
+            const sy = getSupportHeightAt(sx, sz, 999);
+
+            const rig = createRobloxAvatar({
+                scale: u.scale * (star === 3 ? 1.22 : (star === 2 ? 1.1 : 1.0)),
+                shirtColor: u.color,
+                pantsColor: fac.secondaryColor,
+                skinColor: fac.skinColor,
+                accentColor: star >= 2 ? 0xfacc15 : fac.accentColor,
+                gear: u.gear
+            });
+            rig.root.position.set(sx, sy, sz);
+
+            allies.push({
+                id: Math.random().toString(36).slice(2),
+                unitIndex,
+                star,
+                x: sx,
+                y: sy,
+                z: sz,
+                vy: 0,
+                hp: Math.round(u.hp * starMult),
+                maxHp: Math.round(u.hp * starMult),
+                dmg: Math.round(u.dmg * starMult),
+                speed: u.speed,
+                range: u.range,
+                cooldown: u.cooldown,
+                atkTimer: 0.3,
+                ranged: !!u.ranged,
+                projColor: u.projColor || fac.primaryColor,
+                isAirborne: false,
+                stuckTimer: 0,
+                strafeSign: Math.random() < 0.5 ? 1 : -1,
+                animSeed: Math.random() * 20,
+                rig
+            });
+
+            if (!freeSpawn) {
+                spawnBurst(sx, sy + 1.0, sz, fac.primaryColor, 10);
+                updateHUD();
+                saveProgression();
+            }
+            return true;
+        }
+
+        function buyUnit(slotIndex) {
+            const equipped = state.loadouts[state.faction] || [0, 1, 2];
+            const unitIdx = equipped[slotIndex] ?? 0;
+            spawnAllyUnit(unitIdx, 1, false);
+        }
+
+        function mergeUnits() {
+            if (!state.started) return;
+            const groups = {};
+            allies.forEach((a, idx) => {
+                if (a.star >= 3) return;
+                const key = `${a.unitIndex}_${a.star}`;
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(idx);
+            });
+
+            const targetKey = Object.keys(groups).find(k => groups[k].length >= 3);
+            if (!targetKey) {
+                showToast('⭐ Need 3 identical star-tier units to merge!');
+                return;
+            }
+
+            const indicesToRemove = groups[targetKey].slice(0, 3).sort((a, b) => b - a);
+            const sample = allies[indicesToRemove[0]];
+            const unitIdx = sample.unitIndex;
+            const nextStar = sample.star + 1;
+            const mx = sample.x;
+            const my = sample.y;
+            const mz = sample.z;
+
+            indicesToRemove.forEach(i => {
+                const removed = allies.splice(i, 1)[0];
+                if (removed && removed.rig) scene.remove(removed.rig.root);
+            });
+
+            const fac = FACTIONS[state.faction];
+            const u = fac.units[unitIdx] || fac.units[0];
+            const starMult = nextStar === 3 ? 3.2 : 1.85;
+            const rig = createRobloxAvatar({
+                scale: u.scale * (nextStar === 3 ? 1.22 : 1.1),
+                shirtColor: u.color,
+                pantsColor: fac.secondaryColor,
+                skinColor: fac.skinColor,
+                accentColor: 0xfacc15,
+                gear: u.gear
+            });
+            rig.root.position.set(mx, my, mz);
+
+            allies.push({
+                id: Math.random().toString(36).slice(2),
+                unitIndex: unitIdx,
+                star: nextStar,
+                x: mx,
+                y: my,
+                z: mz,
+                vy: 0,
+                hp: Math.round(u.hp * starMult),
+                maxHp: Math.round(u.hp * starMult),
+                dmg: Math.round(u.dmg * starMult),
+                speed: u.speed + 0.4,
+                range: u.range,
+                cooldown: Math.max(0.45, u.cooldown * 0.88),
+                atkTimer: 0.25,
+                ranged: !!u.ranged,
+                projColor: u.projColor || fac.primaryColor,
+                isAirborne: false,
+                stuckTimer: 0,
+                strafeSign: Math.random() < 0.5 ? 1 : -1,
+                animSeed: Math.random() * 20,
+                rig
+            });
+
+            sfx.playMerge();
+            spawnBurst(mx, my + 1.4, mz, 0xfacc15, 20);
+            addFloatingText(mx, my + 3.2, mz, `⭐ ${u.short} ★${nextStar}!`, '#facc15');
+            updateHUD();
+            saveProgression();
+        }
+
+        function upgradeCap() {
+            if (!state.started) return;
+            const fac = FACTIONS[state.faction];
+            if (state.currency < state.capUpgradeCost) {
+                showToast(`Need ${state.capUpgradeCost} ${fac.currencyIcon} for Army Cap +2!`);
+                return;
+            }
+            state.currency -= state.capUpgradeCost;
+            state.maxArmy += 2;
+            state.capUpgradeCost = Math.round(state.capUpgradeCost * 1.45);
+            sfx.playUpgrade();
+            showToast(`👥 Max Army Cap increased to ${state.maxArmy}!`);
+            updateHUD();
+            saveProgression();
+        }
+
+        function updateSimulation(dt) {
+            if (!state.started || !player || player.hp <= 0) return;
+
+            const warBuff = hasWarFlagBuff();
+            const vitBuff = hasVitalityFlagBuff();
+
+            if (state.potionCharges < state.potionMaxCharges) {
+                state.potionRechargeTimer -= dt;
+                if (state.potionRechargeTimer <= 0) {
+                    state.potionCharges += 1;
+                    state.potionRechargeTimer = state.potionCharges < state.potionMaxCharges ? state.potionRechargeDuration : 0;
+                    showToast(`🧪 Healing Potion refilled (${state.potionCharges}/${state.potionMaxCharges})`);
+                }
+            }
+
+            if (state.abilityCooldown > 0) {
+                state.abilityCooldown = Math.max(0, state.abilityCooldown - dt);
+            }
+
+            let moveForward = 0;
+            let moveRight = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) moveForward += 1;
+            if (keys['KeyS'] || keys['ArrowDown']) moveForward -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) moveRight += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) moveRight -= 1;
+
+            if (joystickState.active) {
+                moveRight += joystickState.dx;
+                moveForward -= joystickState.dy;
+            }
+
+            const fwdX = -Math.sin(state.cameraYaw);
+            const fwdZ = -Math.cos(state.cameraYaw);
+            const rightX = Math.cos(state.cameraYaw);
+            const rightZ = -Math.sin(state.cameraYaw);
+
+            let worldDx = fwdX * moveForward + rightX * moveRight;
+            let worldDz = fwdZ * moveForward + rightZ * moveRight;
+            const mag = Math.hypot(worldDx, worldDz);
+            if (mag > 1) {
+                worldDx /= mag;
+                worldDz /= mag;
+            }
+
+            const pSpeed = player.speed * (vitBuff ? 1.25 : 1.0);
+            if (mag > 0.04) {
+                player.x += worldDx * pSpeed * dt;
+                player.z += worldDz * pSpeed * dt;
+                player.rig.root.rotation.y = Math.atan2(-worldDx, -worldDz);
+            }
+            resolveHorizontalCollisions(player, 0.72);
+
+            player.vy -= 30.0 * dt;
+            player.y += player.vy * dt;
+            const pFloor = getSupportHeightAt(player.x, player.z, player.y + 0.5);
+            if (player.y <= pFloor && player.vy <= 0) {
+                if (player.isAirborne) sfx.playLand();
+                player.y = pFloor;
+                player.vy = 0;
+                player.isAirborne = false;
+            } else {
+                player.isAirborne = true;
+            }
+            player.rig.root.position.set(player.x, player.y, player.z);
+            animateAvatarRig(player.rig, mag > 0.05, player.isAirborne, performance.now() * 0.01);
+
+            if (vitBuff) {
+                player.regenAccum += 4.0 * dt;
+                if (player.regenAccum >= 1) {
+                    const h = Math.floor(player.regenAccum);
+                    player.regenAccum -= h;
+                    player.hp = Math.min(player.maxHp, player.hp + h);
+                }
+            }
+
+            // Liquid wave animation & 2-second player hazard damage when wading in water/magma
+            const nowSec = performance.now() * 0.002;
+            let inHazard = false;
+            hazardLiquids.forEach(hz => {
+                hz.mesh.position.y = hz.baseY + Math.sin(nowSec + hz.phase) * 0.08;
+                if (player.x >= hz.minX && player.x <= hz.maxX && player.z >= hz.minZ && player.z <= hz.maxZ && player.y <= 0.25) {
+                    inHazard = true;
+                }
+            });
+            if (inHazard) {
+                player.hazardTimer += dt;
+                if (player.hazardTimer >= 2.0) {
+                    player.hazardTimer = 0;
+                    spawnBurst(player.x, 0.3, player.z, 0x38bdf8, 8);
+                    damageEntity(player, 9, false);
+                }
+            } else {
+                player.hazardTimer = 0;
+            }
+
+            // Simulator pads interaction
+            simulatorPads.forEach(pad => {
+                if (pad.cooldown > 0) pad.cooldown -= dt;
+                const d = Math.hypot(player.x - pad.x, player.z - pad.z);
+                if (d <= pad.radius && Math.abs(player.y - pad.y) <= 1.8 && pad.cooldown <= 0) {
+                    pad.cooldown = 0.85;
+                    pad.action();
+                }
+            });
+
+            // Commander auto-slash against nearby enemies
+            player.atkTimer -= dt;
+            if (player.atkTimer <= 0) {
+                let nearest = null;
+                let bestD = 3.6;
+                enemies.forEach(en => {
+                    const d = Math.hypot(en.x - player.x, en.z - player.z);
+                    if (d < bestD) {
+                        bestD = d;
+                        nearest = en;
+                    }
+                });
+                if (nearest) {
+                    player.atkTimer = warBuff ? 0.52 : 0.65;
+                    const dmg = player.dmg * (warBuff ? 1.35 : 1.0);
+                    sfx.playSlash();
+                    damageEntity(nearest, dmg, true, player);
+                }
+            }
+
+            // Wave spawner
+            if (state.enemiesToSpawn > 0) {
+                state.spawnTimer -= dt;
+                if (state.spawnTimer <= 0) {
+                    const isFinalBoss = (state.wave % 5 === 0) && (state.enemiesToSpawn === 1);
+                    spawnEnemy(state.wave, isFinalBoss);
+                    state.enemiesToSpawn -= 1;
+                    state.spawnTimer = Math.max(0.65, 1.85 - state.wave * 0.07);
+                }
+            }
+
+            // Allies AI & combat
+            const fac = FACTIONS[state.faction];
+            allies.forEach((ally, idx) => {
+                ally.atkTimer -= dt;
+                let targetEnemy = null;
+                let bestDist = state.stance === 'HOLD' ? 9.5 : 20.0;
+                enemies.forEach(en => {
+                    const d = Math.hypot(en.x - ally.x, en.z - ally.z);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        targetEnemy = en;
+                    }
+                });
+
+                let moveX = 0;
+                let moveZ = 0;
+                const aSpeed = ally.speed * (vitBuff ? 1.25 : 1.0);
+                const aDmg = ally.dmg * (warBuff ? 1.35 : 1.0);
+                const aCd = ally.cooldown * (warBuff ? 0.85 : 1.0);
+
+                if (targetEnemy && bestDist <= ally.range) {
+                    ally.rig.root.rotation.y = Math.atan2(-(targetEnemy.x - ally.x), -(targetEnemy.z - ally.z));
+                    if (ally.atkTimer <= 0) {
+                        ally.atkTimer = aCd;
+                        if (ally.ranged) {
+                            spawnProjectile(ally.x, ally.y + 1.5, ally.z, targetEnemy.x, targetEnemy.y + 1.4, targetEnemy.z, aDmg, ally.projColor, true);
+                        } else {
+                            damageEntity(targetEnemy, aDmg, true, ally);
+                        }
+                    }
+                } else if (targetEnemy && state.stance !== 'HOLD') {
+                    moveX = targetEnemy.x - ally.x;
+                    moveZ = targetEnemy.z - ally.z;
+                } else if (state.stance === 'FOLLOW') {
+                    const angle = (idx / Math.max(1, allies.length)) * Math.PI * 2;
+                    const fx = player.x + Math.cos(angle) * 3.4;
+                    const fz = player.z + Math.sin(angle) * 3.4;
+                    if (Math.hypot(fx - ally.x, fz - ally.z) > 1.2) {
+                        moveX = fx - ally.x;
+                        moveZ = fz - ally.z;
+                    }
+                }
+
+                updateAutonomousUnitPhysicsAndNav(ally, moveX, moveZ, aSpeed, dt);
+            });
+
+            // Enemies AI & combat
+            enemies.forEach(en => {
+                en.atkTimer -= dt;
+                let target = player;
+                let bestD = Math.hypot(player.x - en.x, player.z - en.z);
+                allies.forEach(al => {
+                    const d = Math.hypot(al.x - en.x, al.z - en.z);
+                    if (d < bestD) {
+                        bestD = d;
+                        target = al;
+                    }
+                });
+
+                let moveX = 0;
+                let moveZ = 0;
+                if (bestD <= en.range) {
+                    en.rig.root.rotation.y = Math.atan2(-(target.x - en.x), -(target.z - en.z));
+                    if (en.atkTimer <= 0) {
+                        en.atkTimer = en.cooldown;
+                        if (en.role === 'caster') {
+                            spawnProjectile(en.x, en.y + 1.5, en.z, target.x, target.y + 1.4, target.z, en.dmg, fac.primaryColor, false);
+                        } else {
+                            damageEntity(target, en.dmg, false, en);
+                        }
+                    }
+                } else {
+                    moveX = target.x - en.x;
+                    moveZ = target.z - en.z;
+                }
+
+                updateAutonomousUnitPhysicsAndNav(en, moveX, moveZ, en.speed, dt);
+            });
+
+            // Projectiles
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                p.life -= dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.z += p.vz * dt;
+                p.mesh.position.set(p.x, p.y, p.z);
+
+                let hit = false;
+                if (p.fromPlayerSide) {
+                    for (let j = 0; j < enemies.length; j++) {
+                        const en = enemies[j];
+                        if (Math.hypot(en.x - p.x, en.z - p.z) < 1.35 && Math.abs((en.y + 1.4) - p.y) < 1.6) {
+                            damageEntity(en, p.dmg, true);
+                            hit = true;
+                            break;
+                        }
+                    }
+                } else {
+                    const targets = [player, ...allies];
+                    for (let j = 0; j < targets.length; j++) {
+                        const t = targets[j];
+                        if (Math.hypot(t.x - p.x, t.z - p.z) < 1.25 && Math.abs((t.y + 1.4) - p.y) < 1.5) {
+                            damageEntity(t, p.dmg, false);
+                            hit = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (hit || p.life <= 0) {
+                    scene.remove(p.mesh);
+                    projectiles.splice(i, 1);
+                }
+            }
+
+            // Dropped Boss Blood Shards
+            for (let i = shardDrops.length - 1; i >= 0; i--) {
+                const sd = shardDrops[i];
+                sd.vy -= 18 * dt;
+                sd.y = Math.max(0.75, sd.y + sd.vy * dt);
+                sd.mesh.position.set(sd.x, sd.y, sd.z);
+                sd.mesh.rotation.y += 3.2 * dt;
+
+                const d = Math.hypot(player.x - sd.x, player.z - sd.z);
+                if (d < 3.6) {
+                    sd.x += ((player.x - sd.x) / (d || 1)) * 12 * dt;
+                    sd.z += ((player.z - sd.z) / (d || 1)) * 12 * dt;
+                }
+                if (d < 1.65) {
+                    state.bloodShards += 1;
+                    sfx.playUpgrade();
+                    addFloatingText(player.x, player.y + 3.6, player.z, '+1 💎 Shard!', '#f43f5e');
+                    scene.remove(sd.mesh);
+                    shardDrops.splice(i, 1);
+                    saveProgression();
+                }
+            }
+
+            // Particles & floating texts
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.life -= dt;
+                pt.vy -= 18 * dt;
+                pt.x += pt.vx * dt;
+                pt.y = Math.max(0.1, pt.y + pt.vy * dt);
+                pt.z += pt.vz * dt;
+                pt.mesh.position.set(pt.x, pt.y, pt.z);
+                if (pt.life <= 0) {
+                    scene.remove(pt.mesh);
+                    particles.splice(i, 1);
+                }
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.life -= dt;
+                ft.y += ft.vy * dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            updateBattleFlag(dt);
+
+            // Camera follow
+            const dist = ZOOM_PRESETS[state.zoomIndex] || 22;
+            const horizDist = Math.cos(state.cameraPitch) * dist;
+            const vertDist = Math.sin(state.cameraPitch) * dist;
+            const targetCamX = player.x + Math.sin(state.cameraYaw) * horizDist;
+            const targetCamY = player.y + 2.2 + vertDist;
+            const targetCamZ = player.z + Math.cos(state.cameraYaw) * horizDist;
+
+            camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), Math.min(1, dt * 9));
+            camera.lookAt(player.x, player.y + 1.8, player.z);
+
+            updateWorldOverlays();
+            updateHUD();
+        }
+
+        /**
+         * ============================================================================
+         * 7. INPUT LISTENERS (KEYBOARD, MOUSE ORBIT & MULTI-TOUCH JOYSTICK)
+         * ============================================================================
+         */
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                triggerPlayerJump();
+            } else if (e.code === 'KeyF') {
+                triggerCommanderAbility();
+            } else if (e.code === 'KeyQ') {
+                useHealingPotion();
+            } else if (e.code === 'Digit1') {
+                buyUnit(0);
+            } else if (e.code === 'Digit2') {
+                buyUnit(1);
+            } else if (e.code === 'Digit3') {
+                buyUnit(2);
+            }
+        });
+
+        window.addEventListener('keyup', e => {
+            keys[e.code] = false;
+        });
+
+        let isDraggingCamera = false;
+        let lastPointerX = 0;
+        let lastPointerY = 0;
+        let cameraPointerId = null;
+
+        canvas.addEventListener('pointerdown', e => {
+            if (!state.started) return;
+            if (e.pointerType === 'touch' && joystickState.active && e.pointerId === joystickState.pointerId) return;
+            isDraggingCamera = true;
+            cameraPointerId = e.pointerId;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+        });
+
+        window.addEventListener('pointermove', e => {
+            if (!isDraggingCamera || e.pointerId !== cameraPointerId) return;
+            const dx = e.clientX - lastPointerX;
+            const dy = e.clientY - lastPointerY;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+            state.cameraYaw -= dx * 0.0065;
+            state.cameraPitch = Math.max(0.22, Math.min(1.15, state.cameraPitch + dy * 0.005));
+        });
+
+        window.addEventListener('pointerup', e => {
+            if (e.pointerId === cameraPointerId) {
+                isDraggingCamera = false;
+                cameraPointerId = null;
+            }
+        });
+
+        canvas.addEventListener('contextmenu', e => {
+            e.preventDefault();
+            if (state.started) triggerCommanderAbility();
+        });
+
+        const joyBase = document.getElementById('joystickBase');
+        const joyKnob = document.getElementById('joystickKnob');
+        if (joyBase && joyKnob) {
+            joyBase.addEventListener('pointerdown', e => {
+                e.stopPropagation();
+                joyBase.setPointerCapture(e.pointerId);
+                joystickState.active = true;
+                joystickState.pointerId = e.pointerId;
+            });
+
+            joyBase.addEventListener('pointermove', e => {
+                if (!joystickState.active || e.pointerId !== joystickState.pointerId) return;
+                const rect = joyBase.getBoundingClientRect();
+                const cx = rect.left + rect.width * 0.5;
+                const cy = rect.top + rect.height * 0.5;
+                const maxR = rect.width * 0.38;
+                let dx = e.clientX - cx;
+                let dy = e.clientY - cy;
+                const dist = Math.hypot(dx, dy);
+                if (dist > maxR) {
+                    dx = (dx / dist) * maxR;
+                    dy = (dy / dist) * maxR;
+                }
+                joystickState.dx = dx / maxR;
+                joystickState.dy = dy / maxR;
+                joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+            });
+
+            const endJoy = e => {
+                if (joystickState.active && e.pointerId === joystickState.pointerId) {
+                    resetJoystick();
+                }
+            };
+            joyBase.addEventListener('pointerup', endJoy);
+            joyBase.addEventListener('pointercancel', endJoy);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        });
+
+        window.addEventListener('beforeunload', () => {
+            saveProgression();
+        });
+
+        let lastFrameTime = performance.now();
+        function gameLoop(now) {
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) * 0.001));
+            lastFrameTime = now;
+
+            updateSimulation(dt);
+            renderer.render(scene, camera);
+            requestAnimationFrame(gameLoop);
+        }
+
+        refreshResumeBanner();
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

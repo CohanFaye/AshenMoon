@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090a12">
+  <meta name="description" content="Ashen Moon — command the Vampire Coven or Silver Pack, build your squad and fight for control beneath a dying moon.">
+  <title>Ashen Moon — Choose Your Side</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#090a12;--panel:#11131f;--muted:#a8a9b8;--text:#f7f3f1;--red:#e24d67;--blue:#78b9e8;--gold:#d9b879;--line:rgba(255,255,255,.12)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;overflow-x:hidden}a{color:inherit;text-decoration:none}button{font:inherit}
+    .sky{position:absolute;inset:0 0 auto;height:850px;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 22%,rgba(92,50,82,.34),transparent 42%),linear-gradient(180deg,#11111f 0%,#0b0d17 58%,var(--bg) 100%)}
+    .moon{position:absolute;width:clamp(180px,27vw,360px);aspect-ratio:1;border-radius:50%;top:105px;left:50%;transform:translateX(-50%);background:radial-gradient(circle at 35% 32%,#fff5db 0,#e9cbb8 35%,#9e7181 68%,#44344e 100%);box-shadow:0 0 55px rgba(223,171,190,.28),0 0 170px rgba(156,104,151,.2);opacity:.9}
+    .moon:after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 72% 22%,transparent 0 8%,rgba(71,48,68,.12) 9% 10%,transparent 11%),radial-gradient(circle at 30% 70%,rgba(71,48,68,.12) 0 5%,transparent 6%),radial-gradient(circle at 68% 72%,rgba(71,48,68,.13) 0 9%,transparent 10%)}
+    .stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 10% 20%,#fff 99%,transparent),radial-gradient(1px 1px at 22% 12%,#d9c7e8 99%,transparent),radial-gradient(2px 2px at 84% 18%,#fff 99%,transparent),radial-gradient(1px 1px at 73% 38%,#fff 99%,transparent),radial-gradient(1px 1px at 42% 8%,#fff 99%,transparent),radial-gradient(1px 1px at 92% 48%,#d9c7e8 99%,transparent);background-size:370px 270px;opacity:.65}
+    .silhouette{position:absolute;bottom:0;width:100%;height:330px;background:linear-gradient(0deg,#090a12 0%,transparent 100%)}.ridge{position:absolute;bottom:0;width:100%;height:260px;background:#090a12;clip-path:polygon(0 75%,8% 59%,14% 72%,24% 42%,31% 66%,42% 48%,52% 74%,63% 39%,72% 66%,82% 45%,91% 70%,100% 53%,100% 100%,0 100%)}
+    .wrap{width:min(1160px,calc(100% - 44px));margin:auto;position:relative}.nav{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.09);position:relative;z-index:5}.brand{font-family:Cinzel,serif;font-weight:800;letter-spacing:.16em;font-size:19px;display:flex;align-items:center;gap:12px}.brand-mark{width:31px;height:31px;border:1px solid rgba(217,184,121,.8);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:16px;box-shadow:0 0 22px rgba(217,184,121,.16)}.navlinks{display:flex;align-items:center;gap:30px;color:#c2bfca;font-size:12px;text-transform:uppercase;letter-spacing:.13em}.navlinks a:hover{color:#fff}.nav-cta,.primary{background:linear-gradient(135deg,#e5c58d,#b88955);color:#171018;padding:13px 20px;border-radius:3px;font-weight:800;font-size:11px;letter-spacing:.13em;text-transform:uppercase;box-shadow:0 8px 28px rgba(196,145,91,.2);transition:.2s}.nav-cta:hover,.primary:hover{transform:translateY(-2px);filter:brightness(1.08)}
+    .hero{min-height:690px;display:flex;align-items:center;justify-content:center;text-align:center;padding:95px 0 135px;position:relative}.hero-content{max-width:800px;z-index:2}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:.32em;text-transform:uppercase;font-weight:700}.hero h1{font-family:Cinzel,serif;font-size:clamp(48px,8vw,96px);line-height:1.02;letter-spacing:.09em;margin:22px 0 18px;text-shadow:0 5px 35px rgba(0,0,0,.7)}.hero h1 span{display:block;color:#e2c9c5;font-size:.38em;letter-spacing:.38em;margin-top:17px}.hero p{color:#c2bfca;max-width:610px;margin:0 auto 32px;line-height:1.8;font-size:15px}.actions{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}.secondary{padding:12px 19px;border:1px solid rgba(255,255,255,.27);border-radius:3px;color:#eee;font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;transition:.2s}.secondary:hover{border-color:var(--gold);color:var(--gold)}.scroll-note{position:absolute;bottom:42px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.25em;color:#8c8997;text-transform:uppercase}.scroll-note:after{content:"";display:block;width:1px;height:32px;background:linear-gradient(var(--gold),transparent);margin:12px auto 0}
+    section{padding:88px 0;position:relative}.section-head{text-align:center;max-width:660px;margin:0 auto 44px}.kicker{font-size:10px;letter-spacing:.28em;color:var(--gold);text-transform:uppercase;font-weight:800}.section-head h2{font:600 clamp(30px,4vw,46px) Cinzel,serif;margin:13px 0}.section-head p{color:var(--muted);line-height:1.8;font-size:14px}
+    .factions{display:grid;grid-template-columns:1fr 1fr;gap:20px}.faction{min-height:300px;position:relative;overflow:hidden;padding:34px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(73,22,39,.8),rgba(18,18,30,.96));}.faction.wolf{background:linear-gradient(135deg,rgba(20,48,74,.86),rgba(18,18,30,.96))}.faction:after{content:attr(data-symbol);position:absolute;right:18px;bottom:-45px;font-size:210px;line-height:1;opacity:.07;filter:grayscale(1);pointer-events:none}.faction .tag{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#f08a9c}.wolf .tag{color:#91c9f0}.faction h3{font:700 29px Cinzel,serif;margin:18px 0 12px}.faction p{color:#c2bfca;font-size:13px;line-height:1.8;max-width:390px}.faction ul{padding:0;margin:22px 0 0;list-style:none;display:flex;gap:16px;flex-wrap:wrap;color:#ddd;font-size:10px;letter-spacing:.08em;text-transform:uppercase}.faction li:before{content:"✦";color:var(--gold);margin-right:7px}
+    .maps{background:linear-gradient(180deg,transparent,rgba(20,19,30,.72),transparent)}.map-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.map{min-height:190px;border:1px solid var(--line);background:linear-gradient(155deg,#292033,#11131e 75%);padding:20px 16px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden}.map:nth-child(2){background:linear-gradient(155deg,#203b37,#11131e 75%)}.map:nth-child(3){background:linear-gradient(155deg,#3b1e30,#11131e 75%)}.map:nth-child(4){background:linear-gradient(155deg,#1d3b50,#11131e 75%)}.map:nth-child(5){background:linear-gradient(155deg,#48291f,#11131e 75%)}.map-icon{font-size:34px;position:absolute;top:19px;left:18px;filter:drop-shadow(0 4px 12px #000)}.map h3{font:600 16px Cinzel,serif;margin:0 0 7px}.map p{margin:0;color:#aaa9b8;font-size:11px;line-height:1.6}.map:before{content:"";position:absolute;width:140px;height:140px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-55px;top:-65px;box-shadow:0 0 0 15px rgba(255,255,255,.025),0 0 0 30px rgba(255,255,255,.02)}
+    .features{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.feature{padding:26px;border:1px solid var(--line);background:rgba(18,20,31,.72)}.feature .ico{font-size:23px}.feature h3{font:600 17px Cinzel,serif;margin:16px 0 9px}.feature p{font-size:12px;color:var(--muted);line-height:1.8;margin:0}
+    .final-cta{text-align:center;padding:90px 20px;background:radial-gradient(ellipse at center,rgba(112,54,75,.22),transparent 65%);border-top:1px solid rgba(255,255,255,.07)}.final-cta h2{font:700 clamp(30px,5vw,52px) Cinzel,serif;margin:15px 0}.final-cta p{color:var(--muted);font-size:14px;margin:0 auto 28px;line-height:1.8}.footer{border-top:1px solid var(--line);padding:25px 0;color:#777887;font-size:10px;letter-spacing:.12em;text-transform:uppercase;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.footer strong{font-family:Cinzel,serif;color:#c9b9b0;letter-spacing:.18em}
+    @media(max-width:850px){.map-grid{grid-template-columns:repeat(2,1fr)}.map:last-child{grid-column:span 2}.hero{min-height:620px}.navlinks{gap:15px}.navlinks a:not(.nav-cta){display:none}}
+    @media(max-width:600px){.wrap{width:min(100% - 30px,1160px)}.nav{height:70px}.brand{font-size:15px}.nav-cta{padding:11px 13px;font-size:9px}.hero{min-height:610px;padding:80px 0 120px}.hero p{font-size:13px}.factions{grid-template-columns:1fr}.faction{min-height:270px;padding:25px}.map-grid{grid-template-columns:1fr 1fr;gap:9px}.map{min-height:165px;padding:15px 12px}.map h3{font-size:13px}.map p{font-size:10px}.features{grid-template-columns:1fr}.footer{justify-content:center;text-align:center}.moon{top:125px}}
+    @media(prefers-reduced-motion:no-preference){.moon{animation:moonPulse 8s ease-in-out infinite alternate}.hero-content{animation:rise .9s ease both}@keyframes moonPulse{from{filter:brightness(.94);transform:translateX(-50%) scale(.99)}to{filter:brightness(1.08);transform:translateX(-50%) scale(1.025)}}@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}}
+
+    /* Responsive refinements: desktop, tablet, and mobile */
+    img, video, canvas, svg { max-width: 100%; }
+    .wrap { width: min(1160px, calc(100% - 48px)); }
+    .nav { gap: 18px; }
+    .navlinks { flex-wrap: wrap; }
+    .hero-content { width: 100%; }
+    .hero p, .section-head p, .final-cta p { text-wrap: pretty; }
+    .faction, .map, .feature { min-width: 0; }
+    a, button { -webkit-tap-highlight-color: transparent; }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    @media (min-width: 851px) {
+      .map-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 850px) {
+      .wrap { width: min(100% - 40px, 760px); }
+      .nav {
+        height: auto;
+        min-height: 76px;
+        padding: 14px 0;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .navlinks {
+        display: flex;
+        width: 100%;
+        justify-content: center;
+        gap: clamp(12px, 3vw, 24px);
+        padding: 4px 0 2px;
+        font-size: 11px;
+      }
+      .navlinks a:not(.nav-cta) { display: inline; }
+      .hero { min-height: min(680px, calc(100svh - 95px)); padding: 80px 0 110px; }
+      .factions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .faction { padding: 26px; }
+      .map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .map:last-child { grid-column: auto; }
+      .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      section { padding: 72px 0; }
+    }
+
+    @media (max-width: 600px) {
+      .wrap { width: calc(100% - 32px); }
+      .nav { gap: 10px; padding: 12px 0; }
+      .brand { font-size: 14px; letter-spacing: .12em; gap: 8px; }
+      .brand-mark { width: 28px; height: 28px; }
+      .nav-cta { padding: 11px 12px; font-size: 9px; white-space: nowrap; }
+      .navlinks {
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 9px;
+        letter-spacing: .08em;
+      }
+      .hero {
+        min-height: min(650px, calc(100svh - 125px));
+        padding: 64px 0 100px;
+      }
+      .eyebrow { font-size: 9px; letter-spacing: .2em; }
+      .hero h1 { font-size: clamp(38px, 12vw, 60px); letter-spacing: .045em; }
+      .hero h1 span { font-size: .34em; letter-spacing: .2em; }
+      .hero p { font-size: 13px; line-height: 1.75; padding: 0 4px; }
+      .actions { gap: 10px; }
+      .primary, .secondary { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 12px 15px; font-size: 10px; }
+      .scroll-note { bottom: 24px; }
+      section { padding: 58px 0; }
+      .section-head { margin-bottom: 28px; padding: 0 3px; }
+      .section-head h2 { font-size: clamp(27px, 8vw, 36px); }
+      .section-head p { font-size: 13px; }
+      .factions, .features { grid-template-columns: 1fr; }
+      .faction { min-height: 0; padding: 24px 21px; }
+      .faction h3 { font-size: 25px; }
+      .faction ul { gap: 10px 14px; line-height: 1.6; }
+      .map-grid { grid-template-columns: 1fr; gap: 10px; }
+      .map, .map:last-child { min-height: 150px; grid-column: auto; padding: 18px; }
+      .map h3 { font-size: 15px; }
+      .map p { font-size: 11px; }
+      .feature { padding: 22px; }
+      .final-cta { padding: 66px 16px; }
+      .final-cta h2 { font-size: clamp(27px, 8vw, 38px); }
+      .final-cta p { font-size: 13px; }
+      .footer { padding: 22px 0; gap: 9px; line-height: 1.6; }
+      .moon { width: clamp(160px, 52vw, 250px); top: 120px; }
+    }
+
+    @media (max-width: 360px) {
+      .wrap { width: calc(100% - 24px); }
+      .brand { font-size: 12px; }
+      .nav-cta { font-size: 8px; padding: 10px 9px; }
+      .navlinks { font-size: 8px; letter-spacing: .04em; }
+      .hero h1 { font-size: 36px; }
+      .actions { flex-direction: column; width: 100%; }
+      .actions a { width: min(100%, 260px); }
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      .hero { min-height: 560px; padding-top: 55px; }
+      .moon { top: 70px; }
+      .scroll-note { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true"><div class="stars"></div><div class="moon"></div><div class="silhouette"><div class="ridge"></div></div></div>
+  <header class="wrap nav">
+    <a class="brand" href="#top" aria-label="Ashen Moon home"><span class="brand-mark">☾</span> ASHEN MOON</a>
+    <nav class="navlinks" aria-label="Main navigation"><a href="#factions">Factions</a><a href="#battlefields">Battlefields</a><a href="#features">The game</a><a class="nav-cta" href="amgameplay.html">Enter the battlefield&nbsp; ↗</a></nav>
+  </header>
+  <main id="top">
+    <div class="wrap hero">
+      <div class="hero-content">
+        <div class="eyebrow">Two bloodlines. One endless war.</div>
+        <h1>ASHEN MOON<span>RISE · RALLY · CONQUER</span></h1>
+        <p>Under a fading moon, the Vampire Coven and the Silver Pack wage war for dominion. Choose your commander, assemble your squad, and seize the battle flags before the night claims everything.</p>
+        <div class="actions"><a class="primary" href="amgameplay.html">Play Ashen Moon&nbsp; →</a><a class="secondary" href="#factions">Discover the factions</a></div>
+      </div>
+      <div class="scroll-note">The night is calling</div>
+    </div>
+
+    <section id="factions" class="wrap">
+      <div class="section-head"><div class="kicker">Choose your allegiance</div><h2>Blood or Silver?</h2><p>Every war begins with a choice. Lead one of two rival forces and take command of a three-class squad built for the fight.</p></div>
+      <div class="factions">
+        <article class="faction vampire" data-symbol="☠"><div class="tag">The bloodline · Vampires</div><h3>Vampire Lord</h3><p>Command the Blood Coven. Deploy sinister units, overwhelm enemy positions, and turn the battlefield into your hunting ground.</p><ul><li>Blood Coven classes</li><li>Blood Shard tiers</li><li>Dark power</li></ul></article>
+        <article class="faction wolf" data-symbol="狼"><div class="tag">The wild hunt · Werewolves</div><h3>Alpha Werewolf</h3><p>Lead the Silver Pack. Unleash a relentless force, pressure the front line, and fight for control beneath the full moon.</p><ul><li>Silver Pack classes</li><li>Blood Shard tiers</li><li>Primal strength</li></ul></article>
+      </div>
+    </section>
+
+    <section id="battlefields" class="maps">
+      <div class="wrap">
+        <div class="section-head"><div class="kicker">Five realms of conflict</div><h2>Where legends are forged</h2><p>From ruined strongholds to molten rifts, every arena has its own atmosphere, hazards, and landmarks.</p></div>
+        <div class="map-grid">
+          <article class="map"><div class="map-icon">🏰</div><h3>Crimson Castle</h3><p>Gothic bastions, ancient ruins and a central moat.</p></article>
+          <article class="map"><div class="map-icon">🌲</div><h3>Silverwood</h3><p>A moonlit woodland valley, river and log bridges.</p></article>
+          <article class="map"><div class="map-icon">🩸</div><h3>Blood Catacombs</h3><p>Sunken crypts, raised altars and a crimson tide.</p></article>
+          <article class="map"><div class="map-icon">❄️</div><h3>Frostfang Peak</h3><p>Glacier terraces, frozen monoliths and high ledges.</p></article>
+          <article class="map"><div class="map-icon">🌋</div><h3>Obsidian Rift</h3><p>Basalt causeways above a lake of molten magma.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="wrap">
+      <div class="section-head"><div class="kicker">The war awaits</div><h2>Command the clash</h2><p>Build your force, capture key ground and adapt your strategy as the battle unfolds.</p></div>
+      <div class="features">
+        <article class="feature"><div class="ico">⚔️</div><h3>Build your squad</h3><p>Choose your commander faction and customise a three-class squad to suit your approach.</p></article>
+        <article class="feature"><div class="ico">🚩</div><h3>Capture the flags</h3><p>Contest dual battle flags and fight to control the positions that can turn the tide.</p></article>
+        <article class="feature"><div class="ico">✦</div><h3>Earn and unlock</h3><p>Gather Blood Shards, unlock additional class tiers and develop your faction's roster.</p></article>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div class="kicker">Your side is waiting</div><h2>Answer the call of the moon.</h2><p>The coven is gathering. The pack is on the hunt.<br>Which side will you lead?</p><a class="primary" href="amgameplay.html">Enter Ashen Moon&nbsp; →</a>
+    </section>
+  </main>
+  <footer class="wrap footer"><strong>☾ ASHEN MOON</strong><span>Choose your side. Claim the night.</span><span>© Ashen Moon</span></footer>
+</body>
+</html>
